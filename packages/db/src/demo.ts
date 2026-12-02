@@ -464,9 +464,131 @@ export const DEMO_FINANCE_CATEGORIES = [
   { kind: 'expense', key: 'other', color: '#94a3b8' },
 ] as const
 
+/** Fictional accounts; balances start 3 months back. */
+export const DEMO_ACCOUNTS = [
+  {
+    key: 'salary',
+    name: 'Salary account',
+    kind: 'bank',
+    institution: 'Demo Bank',
+    color: '#0e7490',
+    opening: '38000',
+  },
+  {
+    key: 'savings',
+    name: 'Savings',
+    kind: 'bank',
+    institution: 'Demo Bank',
+    color: '#00a84d',
+    opening: '120000',
+  },
+  {
+    key: 'cash',
+    name: 'Wallet',
+    kind: 'cash',
+    institution: null,
+    color: '#e0a100',
+    opening: '2500',
+  },
+] as const
+
+/** Fictional cards (last 4 digits made up) with real-looking cut-off/due days. */
+export const DEMO_CARDS = [
+  {
+    key: 'blue',
+    issuer: 'Demo Bank',
+    name: 'Platinum',
+    network: 'visa',
+    last4: '4021',
+    exp: [9, 2029],
+    statementDay: 15,
+    dueDay: 4,
+    color: '#0052a4',
+    supplementary: false,
+    holder: 'Demo Owner',
+  },
+  {
+    key: 'green',
+    issuer: 'Green Bank',
+    name: 'Shopping',
+    network: 'mastercard',
+    last4: '7788',
+    exp: [1, 2027],
+    statementDay: 23,
+    dueDay: 13,
+    color: '#00a84d',
+    supplementary: false,
+    holder: 'Demo Owner',
+  },
+  {
+    key: 'gold',
+    issuer: 'Green Bank',
+    name: 'Shopping',
+    network: 'mastercard',
+    last4: '7796',
+    exp: [1, 2027],
+    statementDay: 23,
+    dueDay: 13,
+    color: '#b08d57',
+    supplementary: true,
+    holder: 'Demo Partner',
+  },
+  {
+    key: 'red',
+    issuer: 'Red Card',
+    name: 'Rewards',
+    network: 'jcb',
+    last4: '3310',
+    exp: [11, 2030],
+    statementDay: 28,
+    dueDay: 18,
+    color: '#d6453d',
+    supplementary: false,
+    holder: 'Demo Owner',
+  },
+] as const
+
 /** Fictional payslip and fixed costs (baht). `from` is months before this month. */
-export const DEMO_RULES = [
-  { kind: 'income', name: 'Salary', amount: '45000', from: 12, category: 'salary' },
+export const DEMO_RULES: readonly {
+  kind: 'income' | 'deduction' | 'fixed'
+  name: string
+  amount: string
+  from: number
+  category?: string
+  day?: number
+  card?: string
+  account?: string
+  /** Installment length; the end month is worked out from `from`. */
+  months?: number
+}[] = [
+  {
+    kind: 'income',
+    name: 'Salary',
+    amount: '45000',
+    from: 12,
+    category: 'salary',
+    day: 25,
+    account: 'salary',
+  },
+  {
+    kind: 'fixed',
+    name: 'Laptop 0% installment',
+    amount: '4590',
+    from: 1,
+    category: 'shopping',
+    day: 23,
+    card: 'blue',
+    months: 10,
+  },
+  {
+    kind: 'fixed',
+    name: 'Health insurance',
+    amount: '1650',
+    from: 12,
+    day: 24,
+    card: 'red',
+    category: 'health',
+  },
   { kind: 'deduction', name: 'Withholding tax', amount: '1850', from: 12 },
   { kind: 'deduction', name: 'Social security', amount: '750', from: 12 },
   { kind: 'deduction', name: 'Provident fund 5%', amount: '2250', from: 12 },
@@ -474,7 +596,7 @@ export const DEMO_RULES = [
   { kind: 'fixed', name: 'Mobile plan', amount: '599', from: 12, category: 'bills' },
   { kind: 'fixed', name: 'Internet', amount: '649', from: 12, category: 'bills' },
   { kind: 'fixed', name: 'Gym membership', amount: '1200', from: 12, category: 'fun' },
-] as const
+]
 
 /** One-off spending per month back; `ago` 0 = this month. */
 export const DEMO_TRANSACTIONS: {
@@ -484,8 +606,57 @@ export const DEMO_TRANSACTIONS: {
   title: string
   amount: string
   category: string
+  card?: string
+  method?: 'cash' | 'transfer' | 'card'
+  account?: string
+  subcategory?: string
+  merchant?: string
+  merchantDetail?: string
 }[] = [
-  { ago: 0, day: 2, kind: 'expense', title: 'Groceries', amount: '1850', category: 'food' },
+  {
+    ago: 0,
+    day: 2,
+    kind: 'expense',
+    title: 'Groceries',
+    amount: '1850',
+    category: 'food',
+    card: 'red',
+    merchant: 'Lotus’s',
+  },
+  {
+    ago: 0,
+    day: 1,
+    kind: 'expense',
+    title: 'Coffee beans 1 kg',
+    amount: '890',
+    category: 'shopping',
+    subcategory: 'Coffee beans',
+    merchant: 'Shopee',
+    card: 'green',
+  },
+  {
+    ago: 1,
+    day: 26,
+    kind: 'expense',
+    title: 'Toothpaste ×3',
+    amount: '267',
+    category: 'shopping',
+    subcategory: 'Toothpaste',
+    merchant: 'Lazada',
+    card: 'green',
+  },
+  {
+    ago: 1,
+    day: 29,
+    kind: 'expense',
+    title: 'Linen shirt',
+    amount: '1590',
+    category: 'shopping',
+    subcategory: 'Clothes',
+    merchant: 'Mall',
+    merchantDetail: 'Central World',
+    card: 'blue',
+  },
   {
     ago: 0,
     day: 5,
@@ -493,8 +664,19 @@ export const DEMO_TRANSACTIONS: {
     title: 'Dinner with friends',
     amount: '1240',
     category: 'food',
+    method: 'transfer',
+    account: 'salary',
   },
-  { ago: 0, day: 8, kind: 'expense', title: 'BTS top-up', amount: '500', category: 'transport' },
+  {
+    ago: 0,
+    day: 8,
+    kind: 'expense',
+    title: 'BTS top-up',
+    amount: '500',
+    category: 'transport',
+    method: 'cash',
+    account: 'cash',
+  },
   {
     ago: 0,
     day: 10,
@@ -502,6 +684,10 @@ export const DEMO_TRANSACTIONS: {
     title: 'New running shoes',
     amount: '3290',
     category: 'shopping',
+    subcategory: 'Shoes',
+    merchant: 'Mall',
+    merchantDetail: 'Siam Paragon',
+    card: 'gold',
   },
   {
     ago: 0,
@@ -512,7 +698,15 @@ export const DEMO_TRANSACTIONS: {
     category: 'other-income',
   },
   { ago: 1, day: 3, kind: 'expense', title: 'Groceries', amount: '2100', category: 'food' },
-  { ago: 1, day: 14, kind: 'expense', title: 'Dentist', amount: '1500', category: 'health' },
+  {
+    ago: 1,
+    day: 14,
+    kind: 'expense',
+    title: 'Dentist',
+    amount: '1500',
+    category: 'health',
+    card: 'blue',
+  },
   { ago: 1, day: 20, kind: 'expense', title: 'Concert ticket', amount: '2800', category: 'fun' },
   { ago: 1, day: 25, kind: 'expense', title: 'Taxi', amount: '420', category: 'transport' },
   { ago: 2, day: 6, kind: 'expense', title: 'Groceries', amount: '1950', category: 'food' },

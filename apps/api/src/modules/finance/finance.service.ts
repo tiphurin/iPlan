@@ -1,4 +1,11 @@
 import type {
+  CardPaymentDto,
+  CardPaymentInput,
+  CreditCardDto,
+  CreditCardInput,
+  FinanceAccountDto,
+  FinanceAccountInput,
+  WalletDto,
   FinanceCategoryDto,
   FinanceCategoryInput,
   FinanceOverviewDto,
@@ -15,8 +22,15 @@ import {
   type MonthlySummary,
   type RecurringRule,
   type Transaction,
+  accountBalance,
+  addDaysKey,
   budgetUsage,
+  cardExpiry,
+  cardStatements,
+  endMonthFor,
+  installmentProgress,
   linesForMonth,
+  monthlyDates,
   monthRange,
   parseMoney,
   summarizeMonth,
@@ -24,12 +38,40 @@ import {
 import type { AuditLog } from '../../shared/audit'
 import { type SessionUser, isAdmin } from '../../shared/context'
 import { forbidden, notFound, validationFailed } from '../../shared/errors'
-import { toCategoryDto, toRuleDto, toTransactionDto } from './finance.mapper'
-import type { CategoryRow, FinanceRepository, RuleRow, TransactionRow } from './finance.repository'
+import {
+  toAccountDto,
+  toCardDto,
+  toCardPaymentDto,
+  toCategoryDto,
+  toRuleDto,
+  toTransactionDto,
+} from './finance.mapper'
+import type {
+  CategoryRow,
+  FinanceRepository,
+  OverrideRow,
+  RuleRow,
+  TransactionRow,
+} from './finance.repository'
 
 /** Personal finance is kept in baht. */
 export const FINANCE_CURRENCY = 'THB'
 const MAX_OVERVIEW_MONTHS = 24
+/** Bills due within this many days are flagged; cards expiring within EXPIRY_DAYS too. */
+const DUE_SOON_DAYS = 7
+const EXPIRY_DAYS = 60
+
+/** Today in Thailand, "YYYY-MM-DD". */
+export function bangkokToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(now)
+}
+
+/** A signed baht amount ("-200.50" allowed), for opening balances. */
+function signedAmount(value: string, field: string): bigint {
+  const negative = value.trim().startsWith('-')
+  const parsed = amount(value.trim().replace(/^-/, ''), field, true)
+  return negative ? -parsed : parsed
+}
 
 /** Built-in categories; names starting with "default:" are translated by the web app. */
 const DEFAULT_CATEGORIES: { kind: 'income' | 'expense'; key: string; color: string }[] = [
@@ -92,10 +134,11 @@ const toCoreRule = (r: RuleRow): RecurringRule => ({
   ...(r.categoryId && { categoryId: r.categoryId }),
 })
 
+/** A refund counts as negative spending in its own month. */
 const toCoreTransaction = (t: TransactionRow): Transaction => ({
   id: t.id,
-  amount: t.amountMinor,
-  kind: t.kind,
+  amount: t.kind === 'refund' ? -t.amountMinor : t.amountMinor,
+  kind: t.kind === 'refund' ? 'expense' : t.kind,
   month: t.date.slice(0, 7) as Month,
   ...(t.categoryId && { categoryId: t.categoryId }),
 })
@@ -308,19 +351,49 @@ export class FinanceService {
   }
 
   private async ruleValues(actor: SessionUser, input: RecurringRuleInput) {
-    if (input.endMonth && input.endMonth < input.startMonth) {
+    // "10 months" sets the end month; it wins over an end month sent alongside.
+    const endMonth = input.months ? endMonthFor(input.startMonth, input.months) : input.endMonth
+    if (endMonth && endMonth < input.startMonth) {
       throw validationFailed({ endMonth: 'End month must be on or after the start month' })
     }
     await this.checkCategory(actor.id, input.categoryId)
+    const pay = await this.checkPayment(actor.id, input)
     return {
       ownerId: actor.id,
       kind: input.kind,
       name: input.name,
       amountMinor: amount(input.amount, 'amount'),
       startMonth: input.startMonth,
-      endMonth: input.endMonth ?? null,
+      endMonth: endMonth ?? null,
       categoryId: input.categoryId ?? null,
+      dayOfMonth: input.dayOfMonth ?? null,
+      ...pay,
     }
+  }
+
+  /**
+   * How it was paid: a card must be one of the owner's cards, an account one of
+   * their accounts. Paying by card needs the card.
+   */
+  private async checkPayment(
+    ownerId: string,
+    input: {
+      paymentMethod?: 'cash' | 'transfer' | 'card' | 'other' | null | undefined
+      cardId?: string | null | undefined
+      accountId?: string | null | undefined
+    },
+  ) {
+    const method = input.paymentMethod ?? null
+    const cardId = method === 'card' ? (input.cardId ?? null) : null
+    if (method === 'card' && !cardId) throw validationFailed({ cardId: 'Choose the card' })
+    if (cardId && !(await this.finance.cards(ownerId)).some((c) => c.id === cardId)) {
+      throw validationFailed({ cardId: 'Unknown card' })
+    }
+    const accountId = method === 'card' ? null : (input.accountId ?? null)
+    if (accountId && !(await this.finance.accounts(ownerId)).some((a) => a.id === accountId)) {
+      throw validationFailed({ accountId: 'Unknown account' })
+    }
+    return { paymentMethod: method, cardId, accountId }
   }
 
   async createRule(actor: SessionUser, input: RecurringRuleInput): Promise<RecurringRuleDto> {
@@ -378,16 +451,54 @@ export class FinanceService {
 
   // --- One-off transactions -------------------------------------------------
 
-  private async transactionValues(actor: SessionUser, input: TransactionInput) {
+  private async transactionValues(actor: SessionUser, input: TransactionInput, selfId?: string) {
+    const amountMinor = amount(input.amount, 'amount')
+    const clean = (v: string | null | undefined) => (v?.trim() ? v.trim() : null)
+    if (input.kind === 'refund') {
+      // A refund belongs to one of your expenses and goes back the way it was paid.
+      const original = input.refundOfId
+        ? await this.finance.findTransaction(input.refundOfId, actor.id)
+        : null
+      if (!original || original.kind !== 'expense' || original.id === selfId) {
+        throw validationFailed({ refundOfId: 'Choose the expense being refunded' })
+      }
+      if (amountMinor > original.amountMinor) {
+        throw validationFailed({ amount: 'A refund can’t be more than what was paid' })
+      }
+      if (input.date < original.date) {
+        throw validationFailed({ date: 'A refund can’t be before the purchase' })
+      }
+      return {
+        ownerId: actor.id,
+        kind: 'refund' as const,
+        title: input.title,
+        amountMinor,
+        date: input.date,
+        categoryId: original.categoryId,
+        note: input.note ?? null,
+        subcategory: original.subcategory,
+        merchant: original.merchant,
+        merchantDetail: original.merchantDetail,
+        paymentMethod: original.paymentMethod,
+        cardId: original.cardId,
+        accountId: original.accountId,
+        refundOfId: original.id,
+      }
+    }
     await this.checkCategory(actor.id, input.categoryId)
     return {
       ownerId: actor.id,
       kind: input.kind,
       title: input.title,
-      amountMinor: amount(input.amount, 'amount'),
+      amountMinor,
       date: input.date,
       categoryId: input.categoryId ?? null,
       note: input.note ?? null,
+      subcategory: clean(input.subcategory),
+      merchant: clean(input.merchant),
+      merchantDetail: clean(input.merchantDetail),
+      ...(await this.checkPayment(actor.id, input)),
+      refundOfId: null,
     }
   }
 
@@ -395,6 +506,12 @@ export class FinanceService {
     return toTransactionDto(
       await this.finance.createTransaction(await this.transactionValues(actor, input)),
     )
+  }
+
+  async getTransaction(actor: SessionUser, id: string): Promise<TransactionDto> {
+    const row = await this.finance.findTransaction(id, actor.id)
+    if (!row) throw notFound('Transaction')
+    return toTransactionDto(row)
   }
 
   async updateTransaction(
@@ -405,7 +522,7 @@ export class FinanceService {
     const row = await this.finance.updateTransaction(
       id,
       actor.id,
-      await this.transactionValues(actor, input),
+      await this.transactionValues(actor, input, id),
     )
     if (!row) throw notFound('Transaction')
     return toTransactionDto(row)
@@ -413,5 +530,291 @@ export class FinanceService {
 
   async deleteTransaction(actor: SessionUser, id: string): Promise<void> {
     if (!(await this.finance.deleteTransaction(id, actor.id))) throw notFound('Transaction')
+  }
+
+  // --- Accounts ---------------------------------------------------------------
+
+  async listAccounts(actor: SessionUser): Promise<FinanceAccountDto[]> {
+    return (await this.finance.accounts(actor.id)).map(toAccountDto)
+  }
+
+  private accountValues(input: FinanceAccountInput) {
+    return {
+      name: input.name,
+      kind: input.kind,
+      institution: input.institution ?? null,
+      color: input.color,
+      openingBalanceMinor: signedAmount(input.openingBalance, 'openingBalance'),
+      openingDate: input.openingDate,
+      ...(input.archived !== undefined && { archived: input.archived }),
+    }
+  }
+
+  async createAccount(actor: SessionUser, input: FinanceAccountInput): Promise<FinanceAccountDto> {
+    const existing = await this.finance.accounts(actor.id)
+    const row = await this.finance.createAccount({
+      ownerId: actor.id,
+      ...this.accountValues(input),
+      sortOrder: existing.length,
+    })
+    return toAccountDto(row)
+  }
+
+  async updateAccount(
+    actor: SessionUser,
+    id: string,
+    input: FinanceAccountInput,
+  ): Promise<FinanceAccountDto> {
+    const row = await this.finance.updateAccount(id, actor.id, this.accountValues(input))
+    if (!row) throw notFound('Account')
+    return toAccountDto(row)
+  }
+
+  /** Deleting keeps the history: items paid from it simply lose the link. */
+  async deleteAccount(actor: SessionUser, id: string): Promise<void> {
+    if (!(await this.finance.deleteAccount(id, actor.id))) throw notFound('Account')
+  }
+
+  // --- Credit cards -----------------------------------------------------------
+
+  async listCards(actor: SessionUser): Promise<CreditCardDto[]> {
+    return (await this.finance.cards(actor.id)).map(toCardDto)
+  }
+
+  private cardValues(input: CreditCardInput) {
+    if (((input.expMonth ?? null) === null) !== ((input.expYear ?? null) === null)) {
+      throw validationFailed({ expMonth: 'Give both the month and the year' })
+    }
+    return {
+      issuer: input.issuer,
+      name: input.name,
+      holderName: input.holderName ?? null,
+      network: input.network ?? null,
+      last4: input.last4 ?? null,
+      expMonth: input.expMonth ?? null,
+      expYear: input.expYear ?? null,
+      statementDay: input.statementDay,
+      dueDay: input.dueDay,
+      supplementary: input.supplementary ?? false,
+      color: input.color,
+      ...(input.archived !== undefined && { archived: input.archived }),
+    }
+  }
+
+  async createCard(actor: SessionUser, input: CreditCardInput): Promise<CreditCardDto> {
+    const existing = await this.finance.cards(actor.id)
+    const row = await this.finance.createCard({
+      ownerId: actor.id,
+      ...this.cardValues(input),
+      sortOrder: existing.length,
+    })
+    await this.audit.record({
+      actorId: actor.id,
+      action: 'finance.card.create',
+      entityType: 'credit_card',
+      entityId: row.id,
+    })
+    return toCardDto(row)
+  }
+
+  async updateCard(actor: SessionUser, id: string, input: CreditCardInput): Promise<CreditCardDto> {
+    const row = await this.finance.updateCard(id, actor.id, this.cardValues(input))
+    if (!row) throw notFound('Card')
+    return toCardDto(row)
+  }
+
+  /** Deleting a card deletes its bill payments; expenses keep their amounts but lose the card. */
+  async deleteCard(actor: SessionUser, id: string): Promise<void> {
+    if (!(await this.finance.deleteCard(id, actor.id))) throw notFound('Card')
+  }
+
+  async payCard(
+    actor: SessionUser,
+    cardId: string,
+    input: CardPaymentInput,
+  ): Promise<CardPaymentDto> {
+    if (!(await this.finance.cards(actor.id)).some((c) => c.id === cardId)) {
+      throw notFound('Card')
+    }
+    const { accountId } = await this.checkPayment(actor.id, {
+      paymentMethod: 'transfer',
+      accountId: input.fromAccountId ?? null,
+    })
+    const row = await this.finance.createCardPayment({
+      ownerId: actor.id,
+      cardId,
+      statementDate: input.statementDate,
+      amountMinor: amount(input.amount, 'amount'),
+      paidOn: input.paidOn,
+      fromAccountId: accountId,
+      note: input.note ?? null,
+    })
+    return toCardPaymentDto(row)
+  }
+
+  async deleteCardPayment(actor: SessionUser, id: string): Promise<void> {
+    if (!(await this.finance.deleteCardPayment(id, actor.id))) throw notFound('Payment')
+  }
+
+  // --- Wallet: balances, bills, alerts -----------------------------------------
+
+  /**
+   * Accounts with their balance today, each card's bills (open, then the last
+   * three) with installments on it, and what needs attention: bills due soon or
+   * overdue, cards expiring. Everything is worked out from the records, so
+   * editing an expense or a payment changes it at once.
+   */
+  async wallet(actor: SessionUser, today = bangkokToday()): Promise<WalletDto> {
+    const [accounts, cards, payments, rules] = await Promise.all([
+      this.finance.accounts(actor.id),
+      this.finance.cards(actor.id),
+      this.finance.cardPayments(actor.id),
+      this.finance.rules(actor.id),
+    ])
+    const earliestOpening = accounts.reduce(
+      (min, a) => (a.openingDate < min ? a.openingDate : min),
+      addDaysKey(today, -200),
+    )
+    const from = earliestOpening
+    const to = addDaysKey(today, 40)
+    const [transactions, overrides, details] = await Promise.all([
+      this.finance.transactionsFor(actor.id, from, to),
+      this.finance.overrides(rules.map((r) => r.id)),
+      this.finance.recentDetails(actor.id),
+    ])
+    const overrideOf = new Map(overrides.map((o) => [`${o.ruleId}:${o.month}`, o]))
+    const occurrences = (rule: RuleRow, fallbackDay: number, start: string, end: string) =>
+      monthlyDates(rule.dayOfMonth ?? fallbackDay, rule.startMonth, rule.endMonth, start, end)
+        .map((date) => {
+          const o: OverrideRow | undefined = overrideOf.get(`${rule.id}:${date.slice(0, 7)}`)
+          return { date, amount: o ? o.amountMinor : rule.amountMinor }
+        })
+        .filter((x): x is { date: string; amount: bigint } => x.amount !== null && x.amount > 0n)
+
+    const month = today.slice(0, 7)
+    const cardDtos = cards.map((card) => {
+      const charges = [
+        ...transactions
+          .filter((t) => t.cardId === card.id && t.kind !== 'income')
+          .map((t) => ({
+            date: t.date,
+            amount: t.kind === 'refund' ? -t.amountMinor : t.amountMinor,
+          })),
+        ...rules
+          .filter((r) => r.cardId === card.id && r.kind !== 'income')
+          .flatMap((r) => occurrences(r, card.statementDay, from, to)),
+      ]
+      const own = payments.filter((p) => p.cardId === card.id)
+      const statements = cardStatements(
+        card,
+        charges,
+        own.map((p) => ({ statementDate: p.statementDate, amount: p.amountMinor })),
+        today,
+        3,
+        bangkokToday(card.createdAt),
+      ).map((st) => ({
+        from: st.from,
+        closing: st.closing,
+        due: st.due,
+        totalMinor: st.total.toString(),
+        paidMinor: st.paid.toString(),
+        remainingMinor: st.remaining.toString(),
+        status: st.status,
+        daysToDue: st.daysToDue,
+        payments: own.filter((p) => p.statementDate === st.closing).map(toCardPaymentDto),
+      }))
+      const expiry =
+        card.expMonth && card.expYear ? cardExpiry(card.expMonth, card.expYear, today) : null
+      return {
+        ...toCardDto(card),
+        statements,
+        recurring: rules
+          .filter((r) => r.cardId === card.id)
+          .map((r) => {
+            const progress = installmentProgress(r.startMonth, r.endMonth, month)
+            return {
+              ruleId: r.id,
+              name: r.name,
+              amountMinor: r.amountMinor.toString(),
+              dayOfMonth: r.dayOfMonth,
+              n: progress?.n ?? null,
+              total: progress?.total ?? null,
+              endMonth: r.endMonth as WalletDto['cards'][number]['recurring'][number]['endMonth'],
+            }
+          }),
+        expiresInDays: expiry?.daysLeft ?? null,
+      }
+    })
+
+    const alerts: WalletDto['alerts'] = []
+    for (const card of cardDtos) {
+      if (card.archived) continue
+      for (const st of card.statements) {
+        if (st.status === 'overdue' || (st.status === 'due' && st.daysToDue <= DUE_SOON_DAYS)) {
+          alerts.push({
+            kind: st.status === 'overdue' ? 'bill_overdue' : 'bill_due',
+            cardId: card.id,
+            date: st.due,
+            daysLeft: st.daysToDue,
+            amountMinor: st.remainingMinor,
+          })
+        }
+      }
+      if (card.expiresInDays !== null && card.expiresInDays <= EXPIRY_DAYS) {
+        alerts.push({
+          kind: card.expiresInDays < 0 ? 'card_expired' : 'card_expiring',
+          cardId: card.id,
+          date: addDaysKey(today, card.expiresInDays),
+          daysLeft: card.expiresInDays,
+          amountMinor: null,
+        })
+      }
+    }
+    alerts.sort((a, b) => a.daysLeft - b.daysLeft)
+
+    const accountDtos = accounts.map((account) => {
+      const movements = [
+        ...transactions
+          .filter((t) => t.accountId === account.id && t.paymentMethod !== 'card')
+          .map((t) => ({
+            date: t.date,
+            amount: t.kind === 'expense' ? -t.amountMinor : t.amountMinor,
+          })),
+        ...payments
+          .filter((p) => p.fromAccountId === account.id)
+          .map((p) => ({ date: p.paidOn, amount: -p.amountMinor })),
+        ...rules
+          .filter((r) => r.accountId === account.id && !r.cardId)
+          .flatMap((r) =>
+            occurrences(r, 1, account.openingDate, today).map((o) => ({
+              date: o.date,
+              amount: r.kind === 'income' ? o.amount : -o.amount,
+            })),
+          ),
+      ]
+      return {
+        ...toAccountDto(account),
+        balanceMinor: accountBalance(
+          { amount: account.openingBalanceMinor, date: account.openingDate },
+          movements,
+          today,
+        ).toString(),
+      }
+    })
+
+    const distinct = (values: (string | null)[]) =>
+      [...new Set(values.filter((v): v is string => Boolean(v)))].slice(0, 20)
+    return {
+      today,
+      currency: FINANCE_CURRENCY,
+      accounts: accountDtos,
+      cards: cardDtos,
+      alerts,
+      suggestions: {
+        subcategories: distinct(details.map((d) => d.subcategory)),
+        merchants: distinct(details.map((d) => d.merchant)),
+        merchantDetails: distinct(details.map((d) => d.merchantDetail)),
+      },
+    }
   }
 }

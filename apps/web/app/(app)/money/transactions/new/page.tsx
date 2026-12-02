@@ -1,18 +1,17 @@
-import { FinanceCategoryDto } from '@iplan/contracts'
 import { todayKey } from '@iplan/i18n'
+import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { z } from 'zod'
 import { BackLink } from '@/components/back-link'
 import { TransactionForm } from '@/components/money/transaction-form'
 import { PageHeader } from '@/components/page-header'
-import { serverApi } from '@/lib/server-api'
+import { findTransaction, formData } from '@/lib/finance-server'
 
 export default async function NewTransactionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string }>
+  searchParams: Promise<{ date?: string; refundOf?: string }>
 }) {
-  const { date } = await searchParams
+  const { date, refundOf: refundOfId } = await searchParams
   const today = todayKey('Asia/Bangkok')
   // From a month view, default to today if it's that month, else the 1st of the month.
   const defaultDate =
@@ -21,17 +20,24 @@ export default async function NewTransactionPage({
         ? today
         : date
       : today
-  const [t, categories] = await Promise.all([
+  const [t, [categories, wallet], refundOf] = await Promise.all([
     getTranslations('finance'),
-    serverApi('/api/finance/categories', z.array(FinanceCategoryDto)),
+    formData(),
+    refundOfId ? findTransaction(refundOfId) : null,
   ])
+  if (refundOfId && refundOf?.kind !== 'expense') notFound()
   return (
     <>
       <div className="px-4 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <BackLink href="/money" label={t('title')} />
+        <BackLink href="/money" label={t('title')} history />
       </div>
-      <PageHeader title={t('addTransaction')} />
-      <TransactionForm categories={categories} defaultDate={defaultDate} />
+      <PageHeader title={refundOf ? t('refund.add') : t('addTransaction')} />
+      <TransactionForm
+        categories={categories}
+        wallet={wallet}
+        refundOf={refundOf ?? undefined}
+        defaultDate={refundOf && refundOf.date > today ? refundOf.date : defaultDate}
+      />
     </>
   )
 }

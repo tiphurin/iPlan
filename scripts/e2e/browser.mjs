@@ -344,6 +344,8 @@ await runSuite('browser', async ({ check, status, section, cleanup }) => {
     `/print/trips/${T}`,
     '/today',
     '/money',
+    '/money/cards',
+    '/money/accounts',
     '/money/categories',
     '/money/rules',
     '/money/transactions/new',

@@ -26,6 +26,7 @@
     "db:seed": "yarn workspace @iplan/db db:seed",
     "db:seed:demo": "yarn workspace @iplan/db db:seed:demo",
     "db:seed:private": "yarn workspace @iplan/db db:seed:private",
+    "db:seed:finance": "yarn workspace @iplan/db db:seed:finance",
     "db:reset": "yarn workspace @iplan/db db:reset",
     "db:setup": "yarn db:up && yarn workspace @iplan/db db:setup",
     "db:studio": "yarn workspace @iplan/db db:studio",

@@ -111,6 +111,8 @@ Sign in as the built-in admin with **admin / 1234** (from `SUPERADMIN_PASSWORD` 
 
 Put files in `packages/db/seed/private/*.json` (the folder is gitignored; format in `packages/db/src/private-seed.ts`) and run `yarn db:seed:private`. People are matched by email and approved; when they later sign in with Google using that email they land in the same account. For production, export the trip from the app (backup JSON) and import it there.
 
+Your own credit cards, accounts and installments go in `packages/db/seed/private/finance/*.json` (format in `packages/db/src/seed-finance.ts`; put your sign-in email in `email`) and load with `yarn db:seed:finance`. It only adds what is missing — anything already there (same card bank + name + holder, same account or recurring name) is left as you edited it — so it is safe to run again, and against production with `DATABASE_URL` pointing there. Only the last 4 digits and expiry of a card are ever stored; never the full number or CVV.
+
 ### Demo data
 
 `yarn db:seed:demo` (re)creates fictional data:
@@ -145,6 +147,7 @@ Then **Trips → Import trip from file**. The converter reads the prototype's bu
 | `yarn db:reset`                     | Wipe the local DB, migrate, add dev-login accounts       |
 | `yarn db:seed:demo`                 | Fictional demo trip and money (for `/showcase`)          |
 | `yarn db:seed:private`              | Load your gitignored real data from `seed/private/`      |
+| `yarn db:seed:finance`              | Add your cards/accounts from `seed/private/finance/`     |
 | `yarn db:generate`                  | New migration after editing `packages/db/src/schema.ts`  |
 | `yarn db:migrate` / `yarn db:seed`  | Apply migrations / add dev-login accounts                |
 | `yarn db:studio`                    | Browse the database in Drizzle Studio                    |

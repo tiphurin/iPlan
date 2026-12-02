@@ -59,8 +59,14 @@ import type {
   ShareRow,
 } from '../modules/expenses/expenses.repository'
 import type {
+  AccountRow,
+  CardPaymentRow,
+  CardRow,
   CategoryRow,
   FinanceRepository,
+  NewAccount,
+  NewCard,
+  NewCardPayment,
   OverrideRow,
   RuleRow,
   TransactionRow,
@@ -646,6 +652,10 @@ export class InMemoryFinance implements FinanceRepository {
       startMonth: values.startMonth,
       endMonth: values.endMonth ?? null,
       categoryId: values.categoryId ?? null,
+      dayOfMonth: values.dayOfMonth ?? null,
+      paymentMethod: values.paymentMethod ?? null,
+      cardId: values.cardId ?? null,
+      accountId: values.accountId ?? null,
       sortOrder: values.sortOrder ?? 0,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -689,6 +699,13 @@ export class InMemoryFinance implements FinanceRepository {
       date: values.date,
       categoryId: values.categoryId ?? null,
       note: values.note ?? null,
+      subcategory: values.subcategory ?? null,
+      merchant: values.merchant ?? null,
+      merchantDetail: values.merchantDetail ?? null,
+      paymentMethod: values.paymentMethod ?? null,
+      cardId: values.cardId ?? null,
+      accountId: values.accountId ?? null,
+      refundOfId: values.refundOfId ?? null,
       createdAt: new Date(),
       updatedAt: new Date(),
     }
@@ -705,6 +722,117 @@ export class InMemoryFinance implements FinanceRepository {
     const before = this.txRows.length
     this.txRows = this.txRows.filter((t) => !(t.id === id && t.ownerId === ownerId))
     return this.txRows.length < before
+  }
+  accountRows: AccountRow[] = []
+  cardRows: CardRow[] = []
+  paymentRows: CardPaymentRow[] = []
+  async transactionsFor(ownerId: string, fromDate: string, toDate: string) {
+    return this.transactions(ownerId, fromDate, toDate)
+  }
+  async findTransaction(id: string, ownerId: string) {
+    return this.txRows.find((t) => t.id === id && t.ownerId === ownerId) ?? null
+  }
+  async recentDetails(ownerId: string) {
+    return this.txRows
+      .filter((t) => t.ownerId === ownerId)
+      .reverse()
+      .map((t) => ({
+        subcategory: t.subcategory,
+        merchant: t.merchant,
+        merchantDetail: t.merchantDetail,
+      }))
+  }
+  async accounts(ownerId: string) {
+    return this.accountRows.filter((a) => a.ownerId === ownerId)
+  }
+  async createAccount(values: NewAccount) {
+    const row: AccountRow = {
+      id: uuid(),
+      ownerId: values.ownerId,
+      name: values.name,
+      kind: values.kind ?? 'bank',
+      institution: values.institution ?? null,
+      color: values.color ?? '#0f766e',
+      openingBalanceMinor: values.openingBalanceMinor ?? 0n,
+      openingDate: values.openingDate,
+      archived: values.archived ?? false,
+      sortOrder: values.sortOrder ?? 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+    this.accountRows.push(row)
+    return row
+  }
+  async updateAccount(id: string, ownerId: string, changes: Partial<NewAccount>) {
+    const row = this.accountRows.find((a) => a.id === id && a.ownerId === ownerId)
+    if (!row) return null
+    Object.assign(row, changes)
+    return row
+  }
+  async deleteAccount(id: string, ownerId: string) {
+    const before = this.accountRows.length
+    this.accountRows = this.accountRows.filter((a) => !(a.id === id && a.ownerId === ownerId))
+    return this.accountRows.length < before
+  }
+  async cards(ownerId: string) {
+    return this.cardRows.filter((c) => c.ownerId === ownerId)
+  }
+  async createCard(values: NewCard) {
+    const row: CardRow = {
+      id: uuid(),
+      ownerId: values.ownerId,
+      issuer: values.issuer,
+      name: values.name,
+      holderName: values.holderName ?? null,
+      network: values.network ?? null,
+      last4: values.last4 ?? null,
+      expMonth: values.expMonth ?? null,
+      expYear: values.expYear ?? null,
+      statementDay: values.statementDay,
+      dueDay: values.dueDay,
+      supplementary: values.supplementary ?? false,
+      color: values.color ?? '#1e293b',
+      archived: values.archived ?? false,
+      sortOrder: values.sortOrder ?? 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+    this.cardRows.push(row)
+    return row
+  }
+  async updateCard(id: string, ownerId: string, changes: Partial<NewCard>) {
+    const row = this.cardRows.find((c) => c.id === id && c.ownerId === ownerId)
+    if (!row) return null
+    Object.assign(row, changes)
+    return row
+  }
+  async deleteCard(id: string, ownerId: string) {
+    const before = this.cardRows.length
+    this.cardRows = this.cardRows.filter((c) => !(c.id === id && c.ownerId === ownerId))
+    return this.cardRows.length < before
+  }
+  async cardPayments(ownerId: string) {
+    return this.paymentRows.filter((p) => p.ownerId === ownerId)
+  }
+  async createCardPayment(values: NewCardPayment) {
+    const row: CardPaymentRow = {
+      id: uuid(),
+      ownerId: values.ownerId,
+      cardId: values.cardId,
+      statementDate: values.statementDate,
+      amountMinor: values.amountMinor,
+      paidOn: values.paidOn,
+      fromAccountId: values.fromAccountId ?? null,
+      note: values.note ?? null,
+      createdAt: new Date(),
+    }
+    this.paymentRows.push(row)
+    return row
+  }
+  async deleteCardPayment(id: string, ownerId: string) {
+    const before = this.paymentRows.length
+    this.paymentRows = this.paymentRows.filter((p) => !(p.id === id && p.ownerId === ownerId))
+    return this.paymentRows.length < before
   }
 }
 

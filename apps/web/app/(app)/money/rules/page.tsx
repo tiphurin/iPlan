@@ -1,4 +1,4 @@
-import { FinanceCategoryDto, RecurringRuleDto } from '@iplan/contracts'
+import { FinanceCategoryDto, RecurringRuleDto, WalletDto } from '@iplan/contracts'
 import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { BackLink } from '@/components/back-link'
@@ -8,10 +8,11 @@ import { serverApi } from '@/lib/server-api'
 import { thisMonth } from '@/lib/this-month'
 
 export default async function RulesPage() {
-  const [t, rules, categories] = await Promise.all([
+  const [t, rules, categories, wallet] = await Promise.all([
     getTranslations('finance'),
     serverApi('/api/finance/rules', z.array(RecurringRuleDto)),
     serverApi('/api/finance/categories', z.array(FinanceCategoryDto)),
+    serverApi('/api/finance/wallet', WalletDto),
   ])
   return (
     <>
@@ -19,7 +20,12 @@ export default async function RulesPage() {
         <BackLink href="/money" label={t('title')} />
       </div>
       <PageHeader title={t('recurring')} />
-      <RulesView initialRules={rules} initialCategories={categories} thisMonth={thisMonth()} />
+      <RulesView
+        initialRules={rules}
+        initialCategories={categories}
+        initialWallet={wallet}
+        thisMonth={thisMonth()}
+      />
     </>
   )
 }

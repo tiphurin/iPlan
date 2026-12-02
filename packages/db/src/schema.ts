@@ -533,6 +533,99 @@ export const financeCategory = pgTable(
   ],
 )
 
+export const financeAccountKind = pgEnum('finance_account_kind', [
+  'bank',
+  'cash',
+  'ewallet',
+  'other',
+])
+
+/** Where money sits: a bank account (salary), cash, an e-wallet. Balance = opening + movements. */
+export const financeAccount = pgTable(
+  'finance_account',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    kind: financeAccountKind('kind').notNull().default('bank'),
+    /** Bank or provider, e.g. "KBank". */
+    institution: text('institution'),
+    color: text('color').notNull().default('#0f766e'),
+    /** Balance on `opening_date`; movements from that day on are added. */
+    openingBalanceMinor: bigint('opening_balance_minor', { mode: 'bigint' })
+      .notNull()
+      .default(sql`0`),
+    openingDate: date('opening_date').notNull(),
+    archived: boolean('archived').notNull().default(false),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [index('finance_account_owner_idx').on(t.ownerId)],
+)
+
+/**
+ * A credit card. Only what's needed to tell cards apart and follow their bills:
+ * the last 4 digits and the expiry, never the full number or the CVV.
+ */
+export const creditCard = pgTable(
+  'credit_card',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    issuer: text('issuer').notNull(),
+    name: text('name').notNull(),
+    holderName: text('holder_name'),
+    /** visa, mastercard, jcb, amex, unionpay. */
+    network: text('network'),
+    last4: text('last4'),
+    expMonth: integer('exp_month'),
+    expYear: integer('exp_year'),
+    /** Day of the month the statement closes (cut-off). */
+    statementDay: integer('statement_day').notNull(),
+    /** Day of the month the bill is due (after the cut-off). */
+    dueDay: integer('due_day').notNull(),
+    supplementary: boolean('supplementary').notNull().default(false),
+    /** Card face colour. */
+    color: text('color').notNull().default('#1e293b'),
+    archived: boolean('archived').notNull().default(false),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [index('credit_card_owner_idx').on(t.ownerId)],
+)
+
+/** A bill paid: which card's statement, how much, when and from which account. */
+export const cardPayment = pgTable(
+  'card_payment',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    cardId: uuid('card_id')
+      .notNull()
+      .references(() => creditCard.id, { onDelete: 'cascade' }),
+    /** Cut-off date of the statement this pays. */
+    statementDate: date('statement_date').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    paidOn: date('paid_on').notNull(),
+    fromAccountId: uuid('from_account_id').references(() => financeAccount.id, {
+      onDelete: 'set null',
+    }),
+    note: text('note'),
+    createdAt,
+  },
+  (t) => [index('card_payment_card_idx').on(t.cardId)],
+)
+
+export const paymentMethod = pgEnum('payment_method', ['cash', 'transfer', 'card', 'other'])
+
 export const recurringKind = pgEnum('recurring_kind', ['income', 'deduction', 'fixed'])
 
 /** Salary, tax, social security, provident fund, rent, phone, installments... */
@@ -550,6 +643,12 @@ export const recurringRule = pgTable(
     startMonth: text('start_month').notNull(),
     endMonth: text('end_month'),
     categoryId: uuid('category_id').references(() => financeCategory.id, { onDelete: 'set null' }),
+    /** Day of the month it's charged or paid (an installment on the 23rd). */
+    dayOfMonth: integer('day_of_month'),
+    paymentMethod: paymentMethod('payment_method'),
+    cardId: uuid('card_id').references(() => creditCard.id, { onDelete: 'set null' }),
+    /** Income lands here; a cost paid by transfer or cash comes from here. */
+    accountId: uuid('account_id').references(() => financeAccount.id, { onDelete: 'set null' }),
     sortOrder: integer('sort_order').notNull().default(0),
     createdAt,
     updatedAt,
@@ -571,7 +670,8 @@ export const recurringOverride = pgTable(
   (t) => [primaryKey({ columns: [t.ruleId, t.month] })],
 )
 
-export const transactionKind = pgEnum('transaction_kind', ['income', 'expense'])
+/** A refund gives back (part of) an expense: same card or account, its own date. */
+export const transactionKind = pgEnum('transaction_kind', ['income', 'expense', 'refund'])
 
 /** One-off income or spending. */
 export const financeTransaction = pgTable(
@@ -587,10 +687,26 @@ export const financeTransaction = pgTable(
     date: date('date').notNull(),
     categoryId: uuid('category_id').references(() => financeCategory.id, { onDelete: 'set null' }),
     note: text('note'),
+    /** What exactly (coffee beans, toothpaste) — free text, suggested from past entries. */
+    subcategory: text('subcategory'),
+    /** Where: Shopee, a mall… */
+    merchant: text('merchant'),
+    /** Which one: "Central World" for a mall. */
+    merchantDetail: text('merchant_detail'),
+    paymentMethod: paymentMethod('payment_method'),
+    cardId: uuid('card_id').references(() => creditCard.id, { onDelete: 'set null' }),
+    accountId: uuid('account_id').references(() => financeAccount.id, { onDelete: 'set null' }),
+    /** For a refund: the expense it gives back. */
+    refundOfId: uuid('refund_of_id').references((): AnyPgColumn => financeTransaction.id, {
+      onDelete: 'set null',
+    }),
     createdAt,
     updatedAt,
   },
-  (t) => [index('finance_transaction_owner_date_idx').on(t.ownerId, t.date)],
+  (t) => [
+    index('finance_transaction_owner_date_idx').on(t.ownerId, t.date),
+    index('finance_transaction_card_idx').on(t.cardId),
+  ],
 )
 
 // ---------------------------------------------------------------------------

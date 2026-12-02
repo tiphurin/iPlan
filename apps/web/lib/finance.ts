@@ -1,6 +1,13 @@
 'use client'
 
 import {
+  CardPaymentDto,
+  type CardPaymentInput,
+  CreditCardDto,
+  type CreditCardInput,
+  FinanceAccountDto,
+  type FinanceAccountInput,
+  WalletDto,
   type FinanceCategoryDto,
   FinanceCategoryDto as CategorySchema,
   type FinanceCategoryInput,
@@ -21,6 +28,16 @@ export const financeKeys = {
   month: (month: string) => ['finance', 'month', month] as const,
   rules: ['finance', 'rules'] as const,
   categories: ['finance', 'categories'] as const,
+  wallet: ['finance', 'wallet'] as const,
+}
+
+/** Accounts with balances, cards with bills and installments, alerts (see WalletDto). */
+export function useWallet(initialData: WalletDto) {
+  return useQuery({
+    queryKey: financeKeys.wallet,
+    queryFn: () => apiFetch('/api/finance/wallet', { schema: WalletDto }),
+    initialData,
+  })
 }
 
 export function useMonth(month: string, initialData: MonthDto) {
@@ -125,6 +142,46 @@ export function useFinanceMutations() {
     }),
     deleteCategory: useMutation({
       mutationFn: (id: string) => apiFetch(`/api/finance/categories/${id}`, { method: 'DELETE' }),
+      onSuccess,
+    }),
+    saveAccount: useMutation({
+      mutationFn: ({ id, input }: { id?: string; input: FinanceAccountInput }) =>
+        apiFetch(id ? `/api/finance/accounts/${id}` : '/api/finance/accounts', {
+          method: id ? 'PUT' : 'POST',
+          body: input,
+          schema: FinanceAccountDto,
+        }),
+      onSuccess,
+    }),
+    deleteAccount: useMutation({
+      mutationFn: (id: string) => apiFetch(`/api/finance/accounts/${id}`, { method: 'DELETE' }),
+      onSuccess,
+    }),
+    saveCard: useMutation({
+      mutationFn: ({ id, input }: { id?: string; input: CreditCardInput }) =>
+        apiFetch(id ? `/api/finance/cards/${id}` : '/api/finance/cards', {
+          method: id ? 'PUT' : 'POST',
+          body: input,
+          schema: CreditCardDto,
+        }),
+      onSuccess,
+    }),
+    deleteCard: useMutation({
+      mutationFn: (id: string) => apiFetch(`/api/finance/cards/${id}`, { method: 'DELETE' }),
+      onSuccess,
+    }),
+    payCard: useMutation({
+      mutationFn: ({ cardId, input }: { cardId: string; input: CardPaymentInput }) =>
+        apiFetch(`/api/finance/cards/${cardId}/payments`, {
+          method: 'POST',
+          body: input,
+          schema: CardPaymentDto,
+        }),
+      onSuccess,
+    }),
+    deleteCardPayment: useMutation({
+      mutationFn: (id: string) =>
+        apiFetch(`/api/finance/card-payments/${id}`, { method: 'DELETE' }),
       onSuccess,
     }),
   }

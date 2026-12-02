@@ -1,10 +1,19 @@
 import { type Executor, schema } from '@iplan/db'
-import { and, asc, between, eq, inArray } from 'drizzle-orm'
+import { and, asc, between, desc, eq, gte, inArray } from 'drizzle-orm'
 
 export type CategoryRow = typeof schema.financeCategory.$inferSelect
 export type RuleRow = typeof schema.recurringRule.$inferSelect
 export type OverrideRow = typeof schema.recurringOverride.$inferSelect
 export type TransactionRow = typeof schema.financeTransaction.$inferSelect
+export type AccountRow = typeof schema.financeAccount.$inferSelect
+export type CardRow = typeof schema.creditCard.$inferSelect
+export type CardPaymentRow = typeof schema.cardPayment.$inferSelect
+export type NewAccount = Omit<
+  typeof schema.financeAccount.$inferInsert,
+  'id' | 'createdAt' | 'updatedAt'
+>
+export type NewCard = Omit<typeof schema.creditCard.$inferInsert, 'id' | 'createdAt' | 'updatedAt'>
+export type NewCardPayment = Omit<typeof schema.cardPayment.$inferInsert, 'id' | 'createdAt'>
 
 type NewCategory = Omit<typeof schema.financeCategory.$inferInsert, 'id' | 'createdAt'>
 type NewRule = Omit<typeof schema.recurringRule.$inferInsert, 'id' | 'createdAt' | 'updatedAt'>
@@ -42,6 +51,30 @@ export interface FinanceRepository {
     changes: Partial<NewTransaction>,
   ): Promise<TransactionRow | null>
   deleteTransaction(id: string, ownerId: string): Promise<boolean>
+  /** The owner's transactions paid with any of these cards or accounts, between two dates. */
+  transactionsFor(ownerId: string, fromDate: string, toDate: string): Promise<TransactionRow[]>
+  findTransaction(id: string, ownerId: string): Promise<TransactionRow | null>
+  /** Recent distinct answers for the form's chips. */
+  recentDetails(
+    ownerId: string,
+  ): Promise<
+    { subcategory: string | null; merchant: string | null; merchantDetail: string | null }[]
+  >
+  accounts(ownerId: string): Promise<AccountRow[]>
+  createAccount(values: NewAccount): Promise<AccountRow>
+  updateAccount(
+    id: string,
+    ownerId: string,
+    changes: Partial<NewAccount>,
+  ): Promise<AccountRow | null>
+  deleteAccount(id: string, ownerId: string): Promise<boolean>
+  cards(ownerId: string): Promise<CardRow[]>
+  createCard(values: NewCard): Promise<CardRow>
+  updateCard(id: string, ownerId: string, changes: Partial<NewCard>): Promise<CardRow | null>
+  deleteCard(id: string, ownerId: string): Promise<boolean>
+  cardPayments(ownerId: string): Promise<CardPaymentRow[]>
+  createCardPayment(values: NewCardPayment): Promise<CardPaymentRow>
+  deleteCardPayment(id: string, ownerId: string): Promise<boolean>
 }
 
 export class DrizzleFinanceRepository implements FinanceRepository {
@@ -192,6 +225,119 @@ export class DrizzleFinanceRepository implements FinanceRepository {
         and(eq(schema.financeTransaction.id, id), eq(schema.financeTransaction.ownerId, ownerId)),
       )
       .returning({ id: schema.financeTransaction.id })
+    return rows.length > 0
+  }
+
+  transactionsFor(ownerId: string, fromDate: string, toDate: string) {
+    return this.transactions(ownerId, fromDate, toDate)
+  }
+
+  async findTransaction(id: string, ownerId: string) {
+    const [row] = await this.db
+      .select()
+      .from(schema.financeTransaction)
+      .where(
+        and(eq(schema.financeTransaction.id, id), eq(schema.financeTransaction.ownerId, ownerId)),
+      )
+      .limit(1)
+    return row ?? null
+  }
+
+  recentDetails(ownerId: string) {
+    const t = schema.financeTransaction
+    return this.db
+      .select({
+        subcategory: t.subcategory,
+        merchant: t.merchant,
+        merchantDetail: t.merchantDetail,
+      })
+      .from(t)
+      .where(and(eq(t.ownerId, ownerId), gte(t.createdAt, new Date(Date.now() - 365 * 86_400_000))))
+      .orderBy(desc(t.createdAt))
+      .limit(500)
+  }
+
+  accounts(ownerId: string) {
+    return this.db
+      .select()
+      .from(schema.financeAccount)
+      .where(eq(schema.financeAccount.ownerId, ownerId))
+      .orderBy(asc(schema.financeAccount.sortOrder), asc(schema.financeAccount.createdAt))
+  }
+
+  async createAccount(values: NewAccount) {
+    const [row] = await this.db.insert(schema.financeAccount).values(values).returning()
+    if (!row) throw new Error('Account insert returned nothing')
+    return row
+  }
+
+  async updateAccount(id: string, ownerId: string, changes: Partial<NewAccount>) {
+    const [row] = await this.db
+      .update(schema.financeAccount)
+      .set({ ...changes, updatedAt: new Date() })
+      .where(and(eq(schema.financeAccount.id, id), eq(schema.financeAccount.ownerId, ownerId)))
+      .returning()
+    return row ?? null
+  }
+
+  async deleteAccount(id: string, ownerId: string) {
+    const rows = await this.db
+      .delete(schema.financeAccount)
+      .where(and(eq(schema.financeAccount.id, id), eq(schema.financeAccount.ownerId, ownerId)))
+      .returning({ id: schema.financeAccount.id })
+    return rows.length > 0
+  }
+
+  cards(ownerId: string) {
+    return this.db
+      .select()
+      .from(schema.creditCard)
+      .where(eq(schema.creditCard.ownerId, ownerId))
+      .orderBy(asc(schema.creditCard.sortOrder), asc(schema.creditCard.createdAt))
+  }
+
+  async createCard(values: NewCard) {
+    const [row] = await this.db.insert(schema.creditCard).values(values).returning()
+    if (!row) throw new Error('Card insert returned nothing')
+    return row
+  }
+
+  async updateCard(id: string, ownerId: string, changes: Partial<NewCard>) {
+    const [row] = await this.db
+      .update(schema.creditCard)
+      .set({ ...changes, updatedAt: new Date() })
+      .where(and(eq(schema.creditCard.id, id), eq(schema.creditCard.ownerId, ownerId)))
+      .returning()
+    return row ?? null
+  }
+
+  async deleteCard(id: string, ownerId: string) {
+    const rows = await this.db
+      .delete(schema.creditCard)
+      .where(and(eq(schema.creditCard.id, id), eq(schema.creditCard.ownerId, ownerId)))
+      .returning({ id: schema.creditCard.id })
+    return rows.length > 0
+  }
+
+  cardPayments(ownerId: string) {
+    return this.db
+      .select()
+      .from(schema.cardPayment)
+      .where(eq(schema.cardPayment.ownerId, ownerId))
+      .orderBy(asc(schema.cardPayment.paidOn))
+  }
+
+  async createCardPayment(values: NewCardPayment) {
+    const [row] = await this.db.insert(schema.cardPayment).values(values).returning()
+    if (!row) throw new Error('Payment insert returned nothing')
+    return row
+  }
+
+  async deleteCardPayment(id: string, ownerId: string) {
+    const rows = await this.db
+      .delete(schema.cardPayment)
+      .where(and(eq(schema.cardPayment.id, id), eq(schema.cardPayment.ownerId, ownerId)))
+      .returning({ id: schema.cardPayment.id })
     return rows.length > 0
   }
 }

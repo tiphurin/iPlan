@@ -1,9 +1,22 @@
 'use client'
 
-import { FinanceOverviewDto, type MonthDto, type MonthLineDto } from '@iplan/contracts'
+import {
+  FinanceOverviewDto,
+  type MonthDto,
+  type MonthLineDto,
+  type WalletDto,
+} from '@iplan/contracts'
 import { type Month, addMonths } from '@iplan/core'
 import { formatMonth, todayKey } from '@iplan/i18n'
-import { ChevronLeft, ChevronRight, FileSpreadsheet, FileText, Repeat, Tags } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  FileSpreadsheet,
+  FileText,
+  Repeat,
+  RotateCcw,
+  Tags,
+} from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -23,19 +36,31 @@ import { FileReady } from '@/components/file-ready'
 import { deliverFile } from '@/lib/deliver-file'
 import { exportMonthExcel } from '@/lib/excel'
 import { fmt } from '@/lib/expenses'
-import { useCategoryName, useMonth } from '@/lib/finance'
+import { useCategoryName, useMonth, useWallet } from '@/lib/finance'
 import { useFormat } from '@/lib/use-format'
 import { AdjustSheet } from './adjust-sheet'
+import { WalletOverview } from './wallet-overview'
+import { METHOD_ICON, cardLabel } from './wallet-parts'
 
 const THB = 'THB'
 
-export function MoneyView({ month, initial }: { month: string; initial: MonthDto }) {
+export function MoneyView({
+  month,
+  initial,
+  initialWallet,
+}: {
+  month: string
+  initial: MonthDto
+  initialWallet: WalletDto
+}) {
   const t = useTranslations('finance')
   const tAll = useTranslations()
   const f = useFormat()
   const router = useRouter()
   const categoryName = useCategoryName()
   const { data } = useMonth(month, initial)
+  const { data: wallet } = useWallet(initialWallet)
+  const cardById = new Map(wallet.cards.map((c) => [c.id, c]))
   const [adjusting, setAdjusting] = useState<MonthLineDto | null>(null)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [ready, setReady] = useState<File | null>(null)
@@ -159,6 +184,8 @@ export function MoneyView({ month, initial }: { month: string; initial: MonthDto
             </p>
           </Hero>
 
+          <WalletOverview wallet={wallet} month={data} />
+
           <nav className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
             <Link
               href="/money/rules"
@@ -201,6 +228,7 @@ export function MoneyView({ month, initial }: { month: string; initial: MonthDto
                       deduction: t('deductions'),
                       fixed: t('fixed'),
                       expense: t('tx.expense'),
+                      refund: t('refund.label'),
                     })[k] ?? k,
                   category: (id) => {
                     const c = id ? categories.get(id) : undefined
@@ -316,6 +344,9 @@ export function MoneyView({ month, initial }: { month: string; initial: MonthDto
               )}
               {visibleTx.map((tx) => {
                 const category = tx.categoryId ? categories.get(tx.categoryId) : undefined
+                const card = tx.cardId ? cardById.get(tx.cardId) : undefined
+                const Icon = tx.paymentMethod ? METHOD_ICON[tx.paymentMethod] : null
+                const where = [tx.merchant, tx.merchantDetail].filter(Boolean).join(' · ')
                 return (
                   <li key={tx.id}>
                     <Link
@@ -323,23 +354,53 @@ export function MoneyView({ month, initial }: { month: string; initial: MonthDto
                       className="flex min-h-12 items-center gap-3 px-4 py-2 active:bg-muted"
                     >
                       <span
-                        className="size-2.5 shrink-0 rounded-full"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full text-white"
                         style={{ backgroundColor: category?.color ?? '#94a3b8' }}
-                      />
+                      >
+                        {tx.kind === 'refund' ? (
+                          <RotateCcw aria-hidden className="size-4" />
+                        ) : (
+                          <span className="text-sm font-bold">
+                            {(category ? categoryName(category.name) : tx.title).slice(0, 1)}
+                          </span>
+                        )}
+                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate">{tx.title}</span>
-                        <span className="block text-xs text-muted-foreground">
+                        <span className="block truncate">
+                          {tx.title}
+                          {tx.subcategory && (
+                            <span className="text-muted-foreground"> · {tx.subcategory}</span>
+                          )}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
                           {f.day(tx.date)}
                           {category && ` · ${categoryName(category.name)}`}
+                          {where && ` · ${where}`}
                         </span>
+                        {(card || Icon) && (
+                          <span className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                            {card ? (
+                              <span
+                                aria-hidden
+                                className="h-2.5 w-3.5 rounded-[2px]"
+                                style={{ backgroundColor: card.color }}
+                              />
+                            ) : (
+                              Icon && <Icon aria-hidden className="size-3.5" />
+                            )}
+                            {card
+                              ? cardLabel(card)
+                              : tx.paymentMethod && t(`method.${tx.paymentMethod}`)}
+                          </span>
+                        )}
                       </span>
                       <span
                         className={cn(
                           'font-semibold tabular-nums',
-                          tx.kind === 'income' && 'text-success',
+                          (tx.kind === 'income' || tx.kind === 'refund') && 'text-success',
                         )}
                       >
-                        {tx.kind === 'income' ? '+' : '−'}
+                        {tx.kind === 'expense' ? '−' : '+'}
                         {fmt(tx.amountMinor, THB)}
                       </span>
                     </Link>

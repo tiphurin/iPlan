@@ -93,6 +93,18 @@ describe('transport by country', () => {
     expect(countryLines('OTHER')).toEqual([])
   })
 
+  it('lists only the chosen line city for its stations, else every city', () => {
+    const seoul = countryLines('KR', '2').map((l) => l.line)
+    expect(seoul).toContain('SB')
+    expect(seoul).not.toContain('PUS-1')
+    expect(countryLines('KR', 'PUS-2').every((l) => l.city === 'busan')).toBe(true)
+    const all = countryLines('KR').map((l) => l.line)
+    expect(all).toContain('1')
+    expect(all).toContain('PUS-1')
+    expect(lineBadge('PUS-1')).toBe('1')
+    expect(isRailLine('PUS-4')).toBe(true)
+  })
+
   it('searches stations near the line city, else the country city', () => {
     expect(stationArea('OSA-M', 'JP')?.lat).toBeCloseTo(34.69, 1)
     expect(stationArea('TRAIN', 'JP')?.lat).toBeCloseTo(35.68, 1)

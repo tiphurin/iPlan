@@ -442,6 +442,8 @@ export const expense = pgTable(
     dayDate: date('day_date').notNull(),
     /** Optional link to the plan item (place) the money was spent at. */
     itemId: uuid('item_id').references(() => tripItem.id, { onDelete: 'set null' }),
+    /** Where it was spent, typed in, when it is not linked to a plan item. */
+    place: text('place'),
     title: text('title').notNull(),
     category: expenseCategory('category').notNull().default('other'),
     /** Finer kind within the category, e.g. transport: grab, bolt, taxi. */

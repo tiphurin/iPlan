@@ -332,6 +332,7 @@ function ExpensesBody({
                             <span className="block text-xs text-muted-foreground">
                               {t('expenses.form.paidBy')}:{' '}
                               {e.paidBy === 'pool' ? t('expenses.form.pool') : e.paidByName}
+                              {e.place && ` · ${e.place}`}
                             </span>
                           </span>
                           <span className="text-right tabular-nums">

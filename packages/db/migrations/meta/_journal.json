@@ -127,6 +127,13 @@
       "when": 1796124148000,
       "tag": "0017_finance_cards_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796715781592,
+      "tag": "0018_expense_place",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
+import { ExpenseInput } from '@iplan/contracts'
 import { describe, expect, it } from 'vitest'
-import { InMemoryExpenses, seededTrip, users } from '../../testing/fakes'
+import { InMemoryExpenses, InMemoryItems, seededTrip, users } from '../../testing/fakes'
 import { ExpensesService } from './expenses.service'
 
 async function setup() {
@@ -144,11 +145,49 @@ describe('ExpensesService', () => {
     const { body: csv, fileName } = await service.csv(users.viewer, tripId)
     expect(fileName).toMatch(/\.csv$/)
     const th = await service.csv(users.viewer, tripId, 'th')
-    expect(th.body).toContain('วันที่,รายการ,หมวด')
+    expect(th.body).toContain('วันที่,รายการ,สถานที่,หมวด')
     expect(csv.startsWith('﻿Date,Title')).toBe(true)
     expect(csv).toContain('Owner (THB)')
     expect(csv).toContain(`"'=HYPERLINK(""x"")"`)
     expect(csv).toContain('892.50')
+  })
+
+  it('keeps a typed place, or names the place from the linked plan item', async () => {
+    const { tripId, trips, repo, audit } = await seededTrip()
+    const items = new InMemoryItems()
+    const service = new ExpensesService(new InMemoryExpenses(repo, items), trips, repo, audit)
+    const item = await items.create({
+      tripId,
+      dayDate: '2026-10-23',
+      kind: 'place',
+      title: 'Gwangjang Market',
+      startsAt: new Date('2026-10-23T01:00:00Z'),
+      endsAt: null,
+      timeZone: 'Asia/Seoul',
+      notes: null,
+      details: {},
+      sortOrder: 0,
+    })
+    const thb = { ...meal, currency: 'THB', amount: '100' }
+    // Parsed like the API route does (trimmed).
+    const typed = await service.create(
+      users.owner,
+      tripId,
+      ExpenseInput.parse({ ...thb, place: '  7-Eleven Hongdae ' }),
+    )
+    expect(typed).toMatchObject({ itemId: null, place: '7-Eleven Hongdae' })
+    // Linked to the plan: the item is the place, a typed one is dropped.
+    const linked = await service.create(users.owner, tripId, {
+      ...thb,
+      itemId: item.id,
+      place: 'ignored',
+    })
+    expect(linked).toMatchObject({ itemId: item.id, place: null })
+    const updated = await service.update(users.owner, typed.id, { ...thb, place: '' })
+    expect(updated.place).toBeNull()
+    const { body } = await service.csv(users.owner, tripId)
+    expect(body).toContain('Date,Title,Place,Category')
+    expect(body).toContain('Dinner,Gwangjang Market,')
   })
 
   it('keeps people who left the trip on expenses they were already part of', async () => {

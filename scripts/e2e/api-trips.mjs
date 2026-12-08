@@ -469,6 +469,28 @@ await runSuite('api-trips', async ({ check, status, error, section, cleanup }) =
     e4.status === 201 && e4.json?.shares?.length === 1 && shareOf(e4, OWNER) === '20000',
     e4,
   )
+  const typedPlace = await owner(
+    'POST',
+    `/trips/${T}/expenses`,
+    expense({ place: '  Corner shop ' }),
+  )
+  check('typed place saved (trimmed)', typedPlace.json?.place === 'Corner shop', typedPlace)
+  const linkedPlace = await owner(
+    'PUT',
+    `/expenses/${typedPlace.json?.id}`,
+    expense({ itemId: place.json?.id, place: 'Corner shop' }),
+  )
+  check(
+    'linking a plan item drops the typed place',
+    linkedPlace.json?.itemId === place.json?.id && linkedPlace.json?.place === null,
+    linkedPlace,
+  )
+  // Out of the way again, so the totals below only count their own expenses.
+  status(
+    'delete place test expense',
+    await owner('DELETE', `/expenses/${typedPlace.json?.id}`),
+    204,
+  )
   const e5 = await owner('POST', `/trips/${T}/expenses`, expense({ amount: '100.01' }))
   check(
     'odd satang split sums to the total',

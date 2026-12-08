@@ -26,6 +26,7 @@ import { awayZone } from '@/lib/time-zones'
 import { fmt, useExpenseMutations } from '@/lib/expenses'
 import { tripDays } from '@/lib/trip-dates'
 import { CountryChips } from './country-chips'
+import { ExpensePlaceField } from './expense-place-field'
 import { useFormat } from '@/lib/use-format'
 import { confirmDialog } from '@/lib/confirm'
 import { useUnsavedChanges } from '@/lib/unsaved'
@@ -110,6 +111,7 @@ export function ExpenseForm({
   )
   const [day, setDay] = useState(expense?.dayDate ?? defaultDay)
   const [itemId, setItemId] = useState(expense?.itemId ?? defaultItemId ?? '')
+  const [place, setPlace] = useState(expense?.place ?? '')
   // Transport kinds follow the country: the linked place's, else where the trip goes.
   const [pickedCountry, setPickedCountry] = useState<Country | undefined>(
     countryOfMode(expense?.subcategory ?? defaultSubcategory),
@@ -185,8 +187,12 @@ export function ExpenseForm({
   const exactSum = Object.values(exact).reduce((sum, v) => sum + (tryParse(v, currency) ?? 0n), 0n)
   const percentSum = Object.values(percent).reduce((sum, v) => sum + (Number(v) || 0), 0)
   const currencies = [...new Set([base, ...Object.keys(trip.fxRates), currency])]
-  // The linked item stays selectable even after picking another day.
-  const dayItems = items.filter((i) => i.dayDate === day || i.id === itemId)
+  // Place search ranks results near that day's plan (else anywhere).
+  const dayPin = items.find((i) => i.dayDate === day && i.details.lat !== undefined)?.details
+  const near =
+    dayPin?.lat !== undefined && dayPin.lng !== undefined
+      ? { lat: dayPin.lat, lng: dayPin.lng }
+      : undefined
 
   function changeCurrency(code: string) {
     setCurrency(code)
@@ -231,6 +237,8 @@ export function ExpenseForm({
       subcategory: category === 'transport' ? subcategory : null,
       dayDate: day,
       itemId: itemId || null,
+      // A linked plan item is the place; a typed one only counts without a link.
+      place: itemId ? null : place.trim() || null,
       note: String(form.get('note') ?? '').trim() || null,
       split,
     }
@@ -534,27 +542,37 @@ export function ExpenseForm({
         )}
       </fieldset>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t('expenses.form.day')} error={errors.dayDate}>
-          <Select value={day} onChange={(e) => setDay(e.target.value)}>
-            {tripDays(trip.startDate, trip.endDate).map((d) => (
-              <option key={d} value={d}>
-                {f.day(d)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t('expenses.form.item')} error={errors.itemId}>
-          <Select value={itemId} onChange={(e) => setItemId(e.target.value)}>
-            <option value="">{t('expenses.form.none')}</option>
-            {dayItems.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.title}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </div>
+      <Field label={t('expenses.form.day')} error={errors.dayDate}>
+        <Select value={day} onChange={(e) => setDay(e.target.value)}>
+          {tripDays(trip.startDate, trip.endDate).map((d) => (
+            <option key={d} value={d}>
+              {f.day(d)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field
+        label={t('expenses.form.place')}
+        hint={t('common.optional')}
+        error={errors.itemId ?? errors.place}
+      >
+        <ExpensePlaceField
+          items={items}
+          day={day}
+          itemId={itemId}
+          place={place}
+          near={near}
+          onLink={(item) => {
+            setItemId(item?.id ?? '')
+            // Linking a plan item moves the expense to that item's day.
+            if (item) {
+              setDay(item.dayDate)
+              setPlace('')
+            }
+          }}
+          onPlace={setPlace}
+        />
+      </Field>
 
       <Field label={t('expenses.form.note')} hint={t('common.optional')}>
         <Textarea name="note" rows={2} maxLength={500} defaultValue={expense?.note ?? ''} />

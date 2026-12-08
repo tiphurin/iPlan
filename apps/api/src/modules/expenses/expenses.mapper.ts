@@ -18,6 +18,7 @@ export function toExpenseDto(found: ExpenseWithShares, nameOf: NameOf): ExpenseD
     id: expense.id,
     dayDate: expense.dayDate,
     itemId: expense.itemId,
+    place: expense.place,
     title: expense.title,
     category: expense.category,
     subcategory: expense.subcategory,

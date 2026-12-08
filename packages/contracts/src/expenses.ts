@@ -83,6 +83,8 @@ export type SplitInput = z.infer<typeof SplitInput>
 export const ExpenseInput = z.object({
   dayDate: z.iso.date(),
   itemId: z.uuid().nullable().optional(),
+  /** Where it was spent, typed in; ignored when linked to a plan item. */
+  place: z.string().trim().max(120).nullable().optional(),
   title: z.string().trim().min(1).max(120),
   category: ExpenseCategory.default('other'),
   subcategory: z.string().trim().max(30).nullable().optional(),
@@ -109,6 +111,7 @@ export const ExpenseDto = z.object({
   id: z.uuid(),
   dayDate: z.iso.date(),
   itemId: z.uuid().nullable(),
+  place: z.string().nullable(),
   title: z.string(),
   category: ExpenseCategory,
   subcategory: z.string().nullable(),

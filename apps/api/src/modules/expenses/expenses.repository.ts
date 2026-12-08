@@ -33,6 +33,8 @@ export interface ExpensesRepository {
   ): Promise<ExpenseWithShares>
   delete(expenseId: string): Promise<void>
   itemInTrip(itemId: string, tripId: string): Promise<boolean>
+  /** Plan item titles by id, to name the place of linked expenses. */
+  itemTitles(tripId: string): Promise<Map<string, string>>
   updateTripMoney(
     tripId: string,
     changes: { fxRates?: Record<string, string>; dailyBudgetMinor?: bigint | null },
@@ -123,6 +125,14 @@ export class DrizzleExpensesRepository implements ExpensesRepository {
       .where(and(eq(schema.tripItem.id, itemId), eq(schema.tripItem.tripId, tripId)))
       .limit(1)
     return Boolean(row)
+  }
+
+  async itemTitles(tripId: string) {
+    const rows = await this.db
+      .select({ id: schema.tripItem.id, title: schema.tripItem.title })
+      .from(schema.tripItem)
+      .where(eq(schema.tripItem.tripId, tripId))
+    return new Map(rows.map((r) => [r.id, r.title]))
   }
 
   async updateTripMoney(

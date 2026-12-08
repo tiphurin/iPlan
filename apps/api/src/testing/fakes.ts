@@ -459,6 +459,7 @@ export class InMemoryExpenses implements ExpensesRepository {
         id,
         ...values,
         itemId: values.itemId ?? null,
+        place: values.place ?? null,
         category: values.category ?? 'other',
         subcategory: values.subcategory ?? null,
         note: values.note ?? null,
@@ -487,6 +488,10 @@ export class InMemoryExpenses implements ExpensesRepository {
   }
   async itemInTrip(itemId: string, tripId: string) {
     return (await this.items?.findById(itemId))?.tripId === tripId
+  }
+  async itemTitles(tripId: string) {
+    const list = (await this.items?.listByTrip(tripId)) ?? []
+    return new Map(list.map((i) => [i.id, i.title]))
   }
   async updateTripMoney(
     tripId: string,

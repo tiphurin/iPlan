@@ -59,6 +59,7 @@ const CSV_TEXT: Record<
   Record<
     | 'date'
     | 'title'
+    | 'place'
     | 'category'
     | 'amount'
     | 'currency'
@@ -80,6 +81,7 @@ const CSV_TEXT: Record<
   en: {
     date: 'Date',
     title: 'Title',
+    place: 'Place',
     category: 'Category',
     amount: 'Amount',
     currency: 'Currency',
@@ -106,6 +108,7 @@ const CSV_TEXT: Record<
   th: {
     date: 'วันที่',
     title: 'รายการ',
+    place: 'สถานที่',
     category: 'หมวด',
     amount: 'จำนวนเงิน',
     currency: 'สกุลเงิน',
@@ -222,6 +225,8 @@ export class ExpensesService {
       tripId: trip.id,
       dayDate: input.dayDate,
       itemId: input.itemId ?? null,
+      // A linked plan item names the place; a typed place is kept only without one.
+      place: input.itemId ? null : input.place || null,
       title: input.title,
       category: input.category,
       subcategory: input.subcategory ?? null,
@@ -391,10 +396,11 @@ export class ExpensesService {
     lang: CsvLang = 'en',
   ): Promise<{ fileName: string; body: string }> {
     const { trip } = await this.trips.requireAccess(actor, tripId, 'viewer')
-    const [rows, { nameOf }, members] = await Promise.all([
+    const [rows, { nameOf }, members, itemTitles] = await Promise.all([
       this.expenses.list(tripId),
       this.names(tripId),
       this.directory.members(tripId),
+      this.expenses.itemTitles(tripId),
     ])
     const L = CSV_TEXT[lang]
     const baseCol = `${L.amount} (${trip.baseCurrency})`
@@ -402,6 +408,7 @@ export class ExpensesService {
     const header = [
       L.date,
       L.title,
+      L.place,
       L.category,
       L.amount,
       L.currency,
@@ -417,6 +424,7 @@ export class ExpensesService {
       return [
         row.expense.dayDate,
         row.expense.title,
+        (row.expense.itemId && itemTitles.get(row.expense.itemId)) || row.expense.place || '',
         L.categories[row.expense.category] ?? row.expense.category,
         toDecimalString(money(row.expense.amountMinor, row.expense.currency)),
         row.expense.currency,

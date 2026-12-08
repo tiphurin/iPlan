@@ -484,4 +484,41 @@ await runSuite('browser', async ({ check, status, section, cleanup }) => {
       `${error.message}\n      screenshot: ${await screenshot('plan-today')}`,
     )
   }
+
+  // ───────────────────────── Checklist: rename an item in edit mode
+  section('Checklist rename')
+  try {
+    await visit(`/trips/${T}/checklist`)
+    problems = []
+    await tap(
+      `() => [...document.querySelectorAll('button')].find((b) => /^(Edit|แก้ไข)$/.test(b.textContent.trim()))`,
+      'checklist Edit button',
+    )
+    const box = `[...document.querySelectorAll('input')].find((i) => i.value === 'Passport')`
+    await waitFor(() => evaluate(`Boolean(${box})`), 10_000, 'Passport text box')
+    await evaluate(`(() => {
+      const input = ${box}
+      input.focus()
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+      set.call(input, 'Passport + copy')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      input.blur()
+    })()`)
+    const saved = await waitFor(
+      async () => {
+        const list = await owner('GET', `/trips/${T}/checklist`)
+        return list.json?.some((i) => i.title === 'Passport + copy') ? list : null
+      },
+      15_000,
+      'renamed item saved',
+    )
+    check('checklist item renamed in edit mode', Boolean(saved))
+    check('no console errors while renaming', problems.length === 0, problems.join('\n      '))
+  } catch (error) {
+    check(
+      'checklist rename flow ran',
+      false,
+      `${error.message}\n      screenshot: ${await screenshot('checklist-rename')}`,
+    )
+  }
 })

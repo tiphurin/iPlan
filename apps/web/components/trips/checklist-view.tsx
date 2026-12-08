@@ -71,6 +71,21 @@ export function ChecklistView({
       }),
     onSuccess: refresh,
   })
+  const rename = useMutation({
+    mutationFn: ({ id, title }: { id: string; title: string }) =>
+      apiFetch(`/api/checklist/${id}`, {
+        method: 'PATCH',
+        body: { title },
+        schema: ChecklistItemDto,
+      }),
+    // Show the new text at once; the server answer replaces it.
+    onMutate: ({ id, title }) =>
+      client.setQueryData<ChecklistItemDto[]>(key(trip.id), (list) =>
+        list?.map((item) => (item.id === id ? { ...item, title } : item)),
+      ),
+    onSuccess: replace,
+    onError: refresh,
+  })
   const remove = useMutation({
     mutationFn: (id: string) => apiFetch(`/api/checklist/${id}`, { method: 'DELETE' }),
     onSuccess: refresh,
@@ -126,6 +141,26 @@ export function ChecklistView({
               {list.map((item) => {
                 const mine = item.ticks.some((tick) => tick.userId === meId)
                 const doneItem = item.ticks.length > 0
+                if (editing) {
+                  return (
+                    <li key={item.id} className="flex items-center gap-2 py-1.5 pr-2 pl-3">
+                      <TitleInput
+                        title={item.title}
+                        label={t('itemText')}
+                        onSave={(title) => rename.mutate({ id: item.id, title })}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-danger"
+                        aria-label={t('remove', { title: item.title })}
+                        onClick={() => remove.mutate(item.id)}
+                      >
+                        <Trash2 aria-hidden className="size-5" />
+                      </Button>
+                    </li>
+                  )
+                }
                 return (
                   <li key={item.id} className="flex items-center gap-3 pr-2">
                     <button
@@ -164,17 +199,6 @@ export function ChecklistView({
                         )}
                       </span>
                     </button>
-                    {editing && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-danger"
-                        aria-label={item.title}
-                        onClick={() => remove.mutate(item.id)}
-                      >
-                        <Trash2 aria-hidden className="size-5" />
-                      </Button>
-                    )}
                   </li>
                 )
               })}
@@ -203,5 +227,45 @@ export function ChecklistView({
         )
       })}
     </div>
+  )
+}
+
+/**
+ * An item's text in edit mode: saved on Enter or when the box loses focus,
+ * only if it changed; Escape or an empty box puts the old text back.
+ */
+function TitleInput({
+  title,
+  label,
+  onSave,
+}: {
+  title: string
+  label: string
+  onSave: (title: string) => void
+}) {
+  const [value, setValue] = useState(title)
+  function commit() {
+    const next = value.trim()
+    if (!next) setValue(title)
+    else if (next !== title) onSave(next)
+  }
+  return (
+    <Input
+      noLeadingSpace
+      value={value}
+      maxLength={200}
+      aria-label={label}
+      enterKeyHint="done"
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          e.currentTarget.blur()
+        } else if (e.key === 'Escape') {
+          setValue(title)
+        }
+      }}
+    />
   )
 }

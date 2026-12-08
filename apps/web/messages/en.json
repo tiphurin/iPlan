@@ -312,6 +312,8 @@
     "empty": "Nothing on the list yet",
     "tickedBy": "Ticked by {names}",
     "editMode": "Edit",
+    "itemText": "Item text",
+    "remove": "Delete {title}",
     "done": "Done",
     "newGroup": "New group",
     "groups": {

@@ -109,6 +109,10 @@ export function ExpenseForm({
   const [subcategory, setSubcategory] = useState<string | null>(
     expense?.subcategory ?? defaultSubcategory ?? null,
   )
+  // "Other" says what it was in its own words (saved as the subcategory).
+  const [otherText, setOtherText] = useState(
+    expense?.category === 'other' ? (expense.subcategory ?? '') : '',
+  )
   const [day, setDay] = useState(expense?.dayDate ?? defaultDay)
   const [itemId, setItemId] = useState(expense?.itemId ?? defaultItemId ?? '')
   const [place, setPlace] = useState(expense?.place ?? '')
@@ -234,7 +238,12 @@ export function ExpenseForm({
       ...(currency !== base && rate ? { fxRate: rate } : {}),
       paidBy: payer,
       category,
-      subcategory: category === 'transport' ? subcategory : null,
+      subcategory:
+        category === 'transport'
+          ? subcategory
+          : category === 'other'
+            ? otherText.trim() || null
+            : null,
       dayDate: day,
       itemId: itemId || null,
       // A linked plan item is the place; a typed one only counts without a link.
@@ -539,6 +548,18 @@ export function ExpenseForm({
                 ))}
             </div>
           </div>
+        )}
+        {category === 'other' && (
+          <Input
+            name="otherText"
+            className="mt-3"
+            value={otherText}
+            maxLength={30}
+            noLeadingSpace
+            aria-label={t('expenses.form.otherText')}
+            placeholder={t('expenses.form.otherPlaceholder')}
+            onChange={(e) => setOtherText(e.target.value)}
+          />
         )}
       </fieldset>
 

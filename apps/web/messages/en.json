@@ -394,6 +394,8 @@
       "category": "Category",
       "day": "Day",
       "place": "Place",
+      "otherText": "What it was",
+      "otherPlaceholder": "What was it? e.g. tips, SIM card",
       "placePlaceholder": "Pick from the plan or type a place",
       "linkedToPlan": "Linked to the plan · {day}",
       "unlink": "Unlink from the plan",

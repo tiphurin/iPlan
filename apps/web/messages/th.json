@@ -312,6 +312,8 @@
     "empty": "ยังไม่มีรายการ",
     "tickedBy": "ติ๊กโดย {names}",
     "editMode": "แก้ไข",
+    "itemText": "ข้อความรายการ",
+    "remove": "ลบ {title}",
     "done": "เสร็จ",
     "newGroup": "กลุ่มใหม่",
     "groups": {

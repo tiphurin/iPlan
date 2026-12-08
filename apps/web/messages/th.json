@@ -394,6 +394,8 @@
       "category": "หมวด",
       "day": "วัน",
       "place": "สถานที่",
+      "otherText": "ค่าอะไร",
+      "otherPlaceholder": "เป็นค่าอะไร เช่น ค่าทิป, ซิมการ์ด",
       "placePlaceholder": "เลือกจากแผน หรือพิมพ์ชื่อสถานที่",
       "linkedToPlan": "ผูกกับแผน · {day}",
       "unlink": "ยกเลิกการผูกกับแผน",

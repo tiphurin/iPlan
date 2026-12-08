@@ -188,6 +188,12 @@ describe('ExpensesService', () => {
     const { body } = await service.csv(users.owner, tripId)
     expect(body).toContain('Date,Title,Place,Category')
     expect(body).toContain('Dinner,Gwangjang Market,')
+    await service.create(users.owner, tripId, {
+      ...thb,
+      category: 'other',
+      subcategory: 'Tips',
+    })
+    expect((await service.csv(users.owner, tripId)).body).toContain(',Other: Tips,')
   })
 
   it('keeps people who left the trip on expenses they were already part of', async () => {

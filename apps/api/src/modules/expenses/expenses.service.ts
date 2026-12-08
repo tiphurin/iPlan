@@ -425,7 +425,12 @@ export class ExpensesService {
         row.expense.dayDate,
         row.expense.title,
         (row.expense.itemId && itemTitles.get(row.expense.itemId)) || row.expense.place || '',
-        L.categories[row.expense.category] ?? row.expense.category,
+        // "Other" carries its own words: "Other: Tips".
+        `${L.categories[row.expense.category] ?? row.expense.category}${
+          row.expense.category === 'other' && row.expense.subcategory
+            ? `: ${row.expense.subcategory}`
+            : ''
+        }`,
         toDecimalString(money(row.expense.amountMinor, row.expense.currency)),
         row.expense.currency,
         row.expense.fxRate,

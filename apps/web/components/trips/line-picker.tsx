@@ -114,7 +114,8 @@ export function LinePicker({
   // City rail lists every station of the city (a ride can change lines), chosen lines first.
   const endpoint = metroOn ? 'city' : endpointKind(value.line)
   const savedEndpoint = isRailLine(line) || line === METRO.line ? 'city' : endpointKind(line)
-  const allLines = countryLines(country)
+  // The chosen line's city only, so another city's same-named stations stay out.
+  const allLines = countryLines(country, rail[0])
   const cityLines = [
     ...rail.flatMap((id) => allLines.filter((l) => l.line === id)),
     ...allLines.filter((l) => !rail.includes(l.line)),

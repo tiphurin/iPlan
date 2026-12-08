@@ -21,6 +21,8 @@ describe('stations', () => {
     expect(stations['BTS-SUK']?.some((s) => s.th === 'อโศก')).toBe(true)
     expect(stations['TYO-G']?.map((s) => s.en)).toContain('Ginza')
     expect(stations['2']?.map((s) => s.en)).toContain('Hongik University')
+    expect(stations['PUS-2']?.map((s) => s.en)).toContain('Gwangan')
+    expect(stations['SB']?.map((s) => s.en)).toContain('Apgujungrodeo')
   })
 
   it('every station has an English name', () => {
@@ -76,5 +78,22 @@ describe('stations', () => {
     expect(city.find((s) => s.en === 'Siam')?.lineIds).toEqual(['BTS-SUK', 'BTS-SIL'])
     expect(city.find((s) => s.en === 'Asok')?.lines).toEqual(['SUK'])
     expect(new Set(city.map((s) => s.en)).size).toBe(city.length)
+  })
+
+  it('keeps same-named stations of different cities apart', () => {
+    const byLine: Record<string, Station[]> = {
+      '1': [{ en: 'City Hall', local: '시청' }],
+      '2': [{ en: 'City Hall', local: '시청' }],
+      'PUS-1': [{ en: 'City Hall', local: '시청' }],
+    }
+    const city = cityStations(byLine, [
+      { line: '1', badge: '1', city: 'seoul' },
+      { line: '2', badge: '2', city: 'seoul' },
+      { line: 'PUS-1', badge: '1', city: 'busan' },
+    ])
+    expect(city.map((s) => [s.city, s.lineIds])).toEqual([
+      ['seoul', ['1', '2']],
+      ['busan', ['PUS-1']],
+    ])
   })
 })

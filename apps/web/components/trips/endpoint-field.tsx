@@ -3,7 +3,7 @@
 import { PlaceDto } from '@iplan/contracts'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, MapPin, Plane, TrainFront } from 'lucide-react'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useId, useState } from 'react'
 import { z } from 'zod'
 import { Input } from '@/components/ui/field'
@@ -45,7 +45,7 @@ export function EndpointField({
   /** The chosen rail line (kind "line"). */
   line: string
   /** The city's lines and badges (kind "city"). */
-  lines: readonly { line: string; badge: string }[]
+  lines: readonly { line: string; badge: string; city?: string }[]
   /** The trip country, to list its airports first (kind "airport"). */
   country: Country
   defaultValue?: string | undefined
@@ -54,6 +54,7 @@ export function EndpointField({
   onPickLines?: (lineIds: string[]) => void
 }) {
   const locale = useLocale()
+  const tl = useTranslations('lines.groups')
   const id = useId()
   const Icon = ICONS[kind]
   const [value, setValue] = useState(defaultValue ?? '')
@@ -80,7 +81,7 @@ export function EndpointField({
   }, [value])
 
   const thai = locale === 'th'
-  const found: (Station & { lines?: string[]; lineIds?: string[] })[] | null = !table
+  const found: (Station & { lines?: string[]; lineIds?: string[]; city?: string })[] | null = !table
     ? null
     : kind === 'line'
       ? (table[line] ?? null)
@@ -111,10 +112,13 @@ export function EndpointField({
           hint: COUNTRY_FLAG[a.country],
         }))
       : []
+  const manyCities = new Set(lines.map((l) => l.city)).size > 1
   const options: { label: string; hint?: string | undefined; lineIds?: string[] }[] = list
     ? filterStations(list, typed ? value : '').map((s) => {
         const named = stationLabel(s, thai)
-        const lineHint = s.lines?.join(' · ')
+        // With two cities listed (Seoul and Busan), say which city a station is in.
+        const cityHint = manyCities && s.city ? `${tl(s.city)} ` : ''
+        const lineHint = s.lines && `${cityHint}${s.lines.join(' · ')}`
         return { label: named.label, hint: lineHint ?? named.hint, lineIds: s.lineIds }
       })
     : // Main airports first (by code or name), then search results; each name once.

@@ -2706,6 +2706,10 @@
       "local": "공덕"
     },
     {
+      "en": "Hongik Univ.",
+      "local": "홍대입구"
+    },
+    {
       "en": "Magongnaru",
       "local": "마곡나루"
     },
@@ -3020,6 +3024,724 @@
     {
       "en": "Sinchon",
       "local": "신촌"
+    }
+  ],
+  "SB": [
+    {
+      "en": "Incheon",
+      "local": "인천"
+    },
+    {
+      "en": "Sinpo",
+      "local": "신포"
+    },
+    {
+      "en": "Sungui",
+      "local": "숭의"
+    },
+    {
+      "en": "Inha University",
+      "local": "인하대"
+    },
+    {
+      "en": "Songdo",
+      "local": "송도"
+    },
+    {
+      "en": "Yeonsu",
+      "local": "연수"
+    },
+    {
+      "en": "Woninjae",
+      "local": "원인재"
+    },
+    {
+      "en": "Namdong Induspark",
+      "local": "남동인더스파크"
+    },
+    {
+      "en": "Hogupo",
+      "local": "호구포"
+    },
+    {
+      "en": "Incheon Nonhyeon",
+      "local": "인천논현"
+    },
+    {
+      "en": "Soraepogu",
+      "local": "소래포구"
+    },
+    {
+      "en": "Wolgot",
+      "local": "월곶"
+    },
+    {
+      "en": "Darwol",
+      "local": "달월"
+    },
+    {
+      "en": "Oido",
+      "local": "오이도"
+    },
+    {
+      "en": "Jeongwang",
+      "local": "정왕"
+    },
+    {
+      "en": "Singiloncheon",
+      "local": "신길온천"
+    },
+    {
+      "en": "Ansan",
+      "local": "안산"
+    },
+    {
+      "en": "Choji",
+      "local": "초지"
+    },
+    {
+      "en": "Gojan",
+      "local": "고잔"
+    },
+    {
+      "en": "Jungang",
+      "local": "중앙"
+    },
+    {
+      "en": "Hanyang University at Ansan",
+      "local": "한대앞"
+    },
+    {
+      "en": "Sari",
+      "local": "사리"
+    },
+    {
+      "en": "Yamok",
+      "local": "야목"
+    },
+    {
+      "en": "Eocheon",
+      "local": "어천"
+    },
+    {
+      "en": "Omokcheon",
+      "local": "오목천"
+    },
+    {
+      "en": "Gosaek",
+      "local": "고색"
+    },
+    {
+      "en": "Suwon",
+      "local": "수원"
+    },
+    {
+      "en": "Maegyo",
+      "local": "매교"
+    },
+    {
+      "en": "Suwon City Hall",
+      "local": "수원시청"
+    },
+    {
+      "en": "MaetanGwonseon",
+      "local": "매탄권선"
+    },
+    {
+      "en": "Mangpo",
+      "local": "망포"
+    },
+    {
+      "en": "Yeongtong",
+      "local": "영통"
+    },
+    {
+      "en": "Cheongmyeong",
+      "local": "청명"
+    },
+    {
+      "en": "Sanggal",
+      "local": "상갈"
+    },
+    {
+      "en": "Giheung",
+      "local": "기흥"
+    },
+    {
+      "en": "Singal",
+      "local": "신갈"
+    },
+    {
+      "en": "Guseong",
+      "local": "구성"
+    },
+    {
+      "en": "Bojeong",
+      "local": "보정"
+    },
+    {
+      "en": "Jukjeon",
+      "local": "죽전"
+    },
+    {
+      "en": "Ori",
+      "local": "오리"
+    },
+    {
+      "en": "Migeum",
+      "local": "미금"
+    },
+    {
+      "en": "Jeongja",
+      "local": "정자"
+    },
+    {
+      "en": "Sunae",
+      "local": "수내"
+    },
+    {
+      "en": "Seohyeon",
+      "local": "서현"
+    },
+    {
+      "en": "Imae",
+      "local": "이매"
+    },
+    {
+      "en": "Yatap",
+      "local": "야탑"
+    },
+    {
+      "en": "Moran",
+      "local": "모란"
+    },
+    {
+      "en": "Taepyeong",
+      "local": "태평"
+    },
+    {
+      "en": "Gachon Univ.",
+      "local": "가천대"
+    },
+    {
+      "en": "Bokjeong",
+      "local": "복정"
+    },
+    {
+      "en": "Suseo",
+      "local": "수서"
+    },
+    {
+      "en": "Daemosan",
+      "local": "대모산입구"
+    },
+    {
+      "en": "Gaepo-dong",
+      "local": "개포동"
+    },
+    {
+      "en": "Guryong",
+      "local": "구룡"
+    },
+    {
+      "en": "Dogok",
+      "local": "도곡"
+    },
+    {
+      "en": "Hanti",
+      "local": "한티"
+    },
+    {
+      "en": "Seolleung",
+      "local": "선릉"
+    },
+    {
+      "en": "Seonjeongneung",
+      "local": "선정릉"
+    },
+    {
+      "en": "Gangnam-gu Office",
+      "local": "강남구청"
+    },
+    {
+      "en": "Apgujungrodeo",
+      "local": "압구정로데오"
+    },
+    {
+      "en": "Seoul-forest",
+      "local": "서울숲"
+    },
+    {
+      "en": "Wangsimni",
+      "local": "왕십리"
+    },
+    {
+      "en": "Cheongnyangni",
+      "local": "청량리"
+    }
+  ],
+  "PUS-1": [
+    {
+      "en": "Nopo",
+      "local": "노포"
+    },
+    {
+      "en": "Beomeosa",
+      "local": "범어사"
+    },
+    {
+      "en": "Namsan",
+      "local": "남산"
+    },
+    {
+      "en": "Dusil",
+      "local": "두실"
+    },
+    {
+      "en": "Guseo",
+      "local": "구서"
+    },
+    {
+      "en": "Jangjeon",
+      "local": "장전"
+    },
+    {
+      "en": "Pusan Nat'l Univ.",
+      "local": "부산대"
+    },
+    {
+      "en": "Oncheonjan",
+      "local": "온천장"
+    },
+    {
+      "en": "Myeongnyun",
+      "local": "명륜"
+    },
+    {
+      "en": "Dongnae",
+      "local": "동래"
+    },
+    {
+      "en": "Busan National University of Education",
+      "local": "교대"
+    },
+    {
+      "en": "Yeonsan",
+      "local": "연산"
+    },
+    {
+      "en": "City Hall",
+      "local": "시청"
+    },
+    {
+      "en": "Yangjeong",
+      "local": "양정"
+    },
+    {
+      "en": "Bujeon",
+      "local": "부전"
+    },
+    {
+      "en": "Seomyeon",
+      "local": "서면"
+    },
+    {
+      "en": "Beomnaegol",
+      "local": "범내골"
+    },
+    {
+      "en": "Beomil",
+      "local": "범일"
+    },
+    {
+      "en": "Jwacheon",
+      "local": "좌천"
+    },
+    {
+      "en": "Busanjin",
+      "local": "부산진"
+    },
+    {
+      "en": "Choryang",
+      "local": "초량"
+    },
+    {
+      "en": "Busan",
+      "local": "부산"
+    },
+    {
+      "en": "Jungang",
+      "local": "중앙"
+    },
+    {
+      "en": "Nampo",
+      "local": "남포"
+    },
+    {
+      "en": "Jagalchi",
+      "local": "자갈치"
+    },
+    {
+      "en": "Toseong",
+      "local": "토성"
+    },
+    {
+      "en": "Dongdaesin",
+      "local": "동대신"
+    },
+    {
+      "en": "Seodaesin",
+      "local": "서대신"
+    },
+    {
+      "en": "Daeti",
+      "local": "대티"
+    },
+    {
+      "en": "Goejeong",
+      "local": "괴정"
+    },
+    {
+      "en": "Saha",
+      "local": "사하"
+    },
+    {
+      "en": "Dangni",
+      "local": "당리"
+    },
+    {
+      "en": "Hadan",
+      "local": "하단"
+    },
+    {
+      "en": "Sinpyeong",
+      "local": "신평"
+    },
+    {
+      "en": "Dongmae",
+      "local": "동매"
+    },
+    {
+      "en": "Jangnim",
+      "local": "장림"
+    },
+    {
+      "en": "Sinjangnim",
+      "local": "신장림"
+    },
+    {
+      "en": "Natgae",
+      "local": "낫개"
+    },
+    {
+      "en": "Dadaepo Harbor",
+      "local": "다대포항"
+    },
+    {
+      "en": "Dadaepo Beach",
+      "local": "다대포해수욕장"
+    }
+  ],
+  "PUS-2": [
+    {
+      "en": "Jangsan",
+      "local": "장산"
+    },
+    {
+      "en": "Jung-dong",
+      "local": "중동"
+    },
+    {
+      "en": "Haeundae",
+      "local": "해운대"
+    },
+    {
+      "en": "Dongbaek",
+      "local": "동백"
+    },
+    {
+      "en": "BEXCO",
+      "local": "벡스코"
+    },
+    {
+      "en": "Centum City",
+      "local": "센텀시티"
+    },
+    {
+      "en": "Millak",
+      "local": "민락"
+    },
+    {
+      "en": "Suyeong",
+      "local": "수영"
+    },
+    {
+      "en": "Gwangan",
+      "local": "광안"
+    },
+    {
+      "en": "Geumryeonsan",
+      "local": "금련산"
+    },
+    {
+      "en": "Namcheon",
+      "local": "남천"
+    },
+    {
+      "en": "Kyungsung Univ. · Pukyong Nat'l Univ.",
+      "local": "경성대·부경대"
+    },
+    {
+      "en": "Daeyeon",
+      "local": "대연"
+    },
+    {
+      "en": "Motgol",
+      "local": "못골"
+    },
+    {
+      "en": "Jigegol",
+      "local": "지게골"
+    },
+    {
+      "en": "Munhyeon",
+      "local": "문현"
+    },
+    {
+      "en": "Busan International Finance Center·Busan Bank",
+      "local": "국제금융센터·부산은행"
+    },
+    {
+      "en": "Jeonpo",
+      "local": "전포"
+    },
+    {
+      "en": "Seomyeon",
+      "local": "서면"
+    },
+    {
+      "en": "Buam",
+      "local": "부암"
+    },
+    {
+      "en": "Gaya",
+      "local": "가야"
+    },
+    {
+      "en": "Dong-Eui University",
+      "local": "동의대"
+    },
+    {
+      "en": "Gaegeum",
+      "local": "개금"
+    },
+    {
+      "en": "Naengjeong",
+      "local": "냉정"
+    },
+    {
+      "en": "Jurye",
+      "local": "주례"
+    },
+    {
+      "en": "Gamjeon",
+      "local": "감전"
+    },
+    {
+      "en": "Sasang",
+      "local": "사상"
+    },
+    {
+      "en": "Deokpo",
+      "local": "덕포"
+    },
+    {
+      "en": "Modeok",
+      "local": "모덕"
+    },
+    {
+      "en": "Mora",
+      "local": "모라"
+    },
+    {
+      "en": "Gunam",
+      "local": "구남"
+    },
+    {
+      "en": "Gumyeong",
+      "local": "구명"
+    },
+    {
+      "en": "Deokcheon",
+      "local": "덕천"
+    },
+    {
+      "en": "Sujeong",
+      "local": "수정"
+    },
+    {
+      "en": "Hwamyeong",
+      "local": "화명"
+    },
+    {
+      "en": "Yulli",
+      "local": "율리"
+    },
+    {
+      "en": "Dongwon",
+      "local": "동원"
+    },
+    {
+      "en": "Geumgok",
+      "local": "금곡"
+    },
+    {
+      "en": "Hopo",
+      "local": "호포"
+    },
+    {
+      "en": "Jeungsan",
+      "local": "증산"
+    },
+    {
+      "en": "Pusan Nat'l Univ. Yangsan Campus",
+      "local": "부산대양산캠퍼스"
+    },
+    {
+      "en": "Namyangsan",
+      "local": "남양산"
+    },
+    {
+      "en": "Yangsan",
+      "local": "양산"
+    }
+  ],
+  "PUS-3": [
+    {
+      "en": "Suyeong",
+      "local": "수영"
+    },
+    {
+      "en": "Mangmi",
+      "local": "망미"
+    },
+    {
+      "en": "Baesan",
+      "local": "배산"
+    },
+    {
+      "en": "Mulmangol",
+      "local": "물만골"
+    },
+    {
+      "en": "Yeonsan",
+      "local": "연산"
+    },
+    {
+      "en": "Geoje",
+      "local": "거제"
+    },
+    {
+      "en": "Sports Complex",
+      "local": "종합운동장"
+    },
+    {
+      "en": "Sajik",
+      "local": "사직"
+    },
+    {
+      "en": "Minam",
+      "local": "미남"
+    },
+    {
+      "en": "Mandeok",
+      "local": "만덕"
+    },
+    {
+      "en": "Namsanjeong",
+      "local": "남산정"
+    },
+    {
+      "en": "Sukdeung",
+      "local": "숙등"
+    },
+    {
+      "en": "Deokcheon",
+      "local": "덕천"
+    },
+    {
+      "en": "Gupo",
+      "local": "구포"
+    },
+    {
+      "en": "Gangseo Office",
+      "local": "강서구청"
+    },
+    {
+      "en": "Sports Park",
+      "local": "체육공원"
+    },
+    {
+      "en": "Daejeo",
+      "local": "대저"
+    }
+  ],
+  "PUS-4": [
+    {
+      "en": "Minam",
+      "local": "미남"
+    },
+    {
+      "en": "Dongnae",
+      "local": "동래"
+    },
+    {
+      "en": "Suan",
+      "local": "수안"
+    },
+    {
+      "en": "Nakmin",
+      "local": "낙민"
+    },
+    {
+      "en": "Chungryeolsa",
+      "local": "충렬사"
+    },
+    {
+      "en": "Myeongjang",
+      "local": "명장"
+    },
+    {
+      "en": "Seo-dong",
+      "local": "서동"
+    },
+    {
+      "en": "Geumsa",
+      "local": "금사"
+    },
+    {
+      "en": "Banyeo Agricultural Market",
+      "local": "반여농산물시장"
+    },
+    {
+      "en": "Seokdae",
+      "local": "석대"
+    },
+    {
+      "en": "Youngsan University",
+      "local": "영신대"
+    },
+    {
+      "en": "Witbansong",
+      "local": "윗반송"
+    },
+    {
+      "en": "Gochon",
+      "local": "고촌"
+    },
+    {
+      "en": "Anpyeong",
+      "local": "안평"
     }
   ],
   "TYO-G": [

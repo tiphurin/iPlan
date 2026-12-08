@@ -32,27 +32,30 @@ export interface CityStation extends Station {
   lines: string[]
   /** The same lines as ids, e.g. ["MRT-PP", "MRT-BL"]. */
   lineIds: string[]
+  /** The city network ("seoul", "busan"), when the lines carry one. */
+  city?: string
 }
 
 /**
  * Every station of a city's rail lines, for picking a station before a line:
- * stations shared by several lines appear once, listing all of them.
+ * stations shared by several lines appear once, listing all of them. Stations
+ * of different cities never merge, even with the same name ("City Hall").
  */
 export function cityStations(
   byLine: Readonly<Record<string, readonly Station[]>>,
-  lines: readonly { line: string; badge: string }[],
+  lines: readonly { line: string; badge: string; city?: string }[],
 ): CityStation[] {
   const out = new Map<string, CityStation>()
-  for (const { line, badge } of lines) {
+  for (const { line, badge, city } of lines) {
     for (const s of byLine[line] ?? []) {
-      const key = s.en.toLowerCase()
+      const key = `${city ?? ''}|${s.en.toLowerCase()}`
       const known = out.get(key)
       if (known) {
         if (!known.lineIds.includes(line)) {
           known.lines.push(badge)
           known.lineIds.push(line)
         }
-      } else out.set(key, { ...s, lines: [badge], lineIds: [line] })
+      } else out.set(key, { ...s, lines: [badge], lineIds: [line], ...(city && { city }) })
     }
   }
   return [...out.values()]

@@ -197,8 +197,19 @@ export const RAIL_GROUPS: Record<Country, LineGroup[]> = {
           ['AREX', '#0090d2', 'AREX'],
           ['S', '#d4003b', 'Shinbundang'],
           ['K', '#77c4a3', 'Gyeongui–Jungang'],
+          ['SB', '#eca300', 'Suin–Bundang'],
         ]),
       ],
+    },
+    {
+      key: 'busan',
+      center: { lat: 35.1577, lng: 129.0592 },
+      lines: rail('KR', 'PUS', [
+        ['1', '#f06a00', 'Busan Line 1', 'ปูซาน สาย 1'],
+        ['2', '#81bf48', 'Busan Line 2', 'ปูซาน สาย 2'],
+        ['3', '#bb8c00', 'Busan Line 3', 'ปูซาน สาย 3'],
+        ['4', '#217dcb', 'Busan Line 4', 'ปูซาน สาย 4'],
+      ]),
     },
   ],
   JP: [
@@ -281,10 +292,19 @@ export function endpointKind(line: string | undefined): EndpointKind | null {
   return 'place'
 }
 
-/** The rail lines of a country's cities, with their badges (for the city-wide station list). */
-export function countryLines(country: Country): { line: string; badge: string }[] {
-  return RAIL_GROUPS[country].flatMap((g) =>
-    g.lines.map((p) => ({ line: p.line, badge: p.badge ?? p.line })),
+/**
+ * The rail lines for the city-wide station list, with their badges and city.
+ * Once a line is chosen only its city's lines are listed, so Seoul's and
+ * Busan's "City Hall" never mix; with none chosen, every city of the country.
+ */
+export function countryLines(
+  country: Country,
+  line?: string,
+): { line: string; badge: string; city: string }[] {
+  const groups = RAIL_GROUPS[country]
+  const own = groups.filter((g) => g.lines.some((p) => p.line === line))
+  return (own.length > 0 ? own : groups).flatMap((g) =>
+    g.lines.map((p) => ({ line: p.line, badge: p.badge ?? p.line, city: g.key })),
   )
 }
 
